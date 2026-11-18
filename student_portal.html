@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الطالب - جامعة الفيوم الأهلية</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f6f9; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* شريط التبويبات */
+                /* شريط التبويبات */
+        .tabs-header { 
+            background-color: #0d47a1; 
+            padding: 15px; 
+            display: flex; 
+            justify-content: center; 
+            gap: 20px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); 
+            z-index: 1000; 
+        }
+        
+        /* شكل الزرار العادي (غير مفعل) */
+        .tab-btn { 
+            background-color: rgba(255, 255, 255, 0.15); /* خلفية شفافة شوية */
+            border: 2px solid rgba(255, 255, 255, 0.4); 
+            color: white; 
+            padding: 12px 30px; 
+            font-size: 18px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            border-radius: 12px; 
+            transition: all 0.3s ease; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        /* تأثير لما تقف بالماوس */
+        .tab-btn:hover { 
+            background-color: rgba(255, 255, 255, 0.3); 
+            transform: translateY(-2px); /* يرتفع شوية */
+        }
+        
+        /* شكل الزرار المفعل (اللي إنت واقف عليه) */
+        .tab-btn.active { 
+            background-color: white; 
+            color: #0d47a1; 
+            border-color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            transform: scale(1.05); /* يكبر شوية عشان يبان */
+        }
+        
+        /* زرار العودة للرئيسية */
+        .home-btn { position: absolute; left: 15px; top: 15px; background-color: #6c757d; color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; transition: 0.3s; }
+        .home-btn:hover { background-color: #5a6268; color: white; }
+        
+        /* منطقة عرض الصفحات */
+        .iframe-container { flex-grow: 1; width: 100%; border: none; }
+        iframe { width: 100%; height: 100%; border: none; }
+    </style>
+</head>
+<body>
+
+    <!-- شريط التبويبات -->
+    <div class="tabs-header">
+        <a href="index.html" class="home-btn">🏠 الرئيسية</a>
+        <button class="tab-btn active" onclick="switchTab('ebook', this)">📚 الكتاب الإلكتروني</button>
+        <button class="tab-btn" onclick="switchTab('gpa', this)">📊 المعدل التراكمي (GPA)</button>
+    </div>
+
+    <!-- عرض الصفحات -->
+    <div class="iframe-container">
+        <iframe id="ebookFrame" src="student_ebook.html"></iframe>
+        <iframe id="gpaFrame" src="student_gpatracker.html" style="display: none;"></iframe>
+    </div>
+
+    <script>
+        function switchTab(tabName, btn) {
+            // إخفاء كل الصفحات وإزالة التفعيل من الزراير
+            document.getElementById('ebookFrame').style.display = 'none';
+            document.getElementById('gpaFrame').style.display = 'none';
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            // إظهار الصفحة المطلوبة وتفعيل الزرار
+            if (tabName === 'ebook') {
+                document.getElementById('ebookFrame').style.display = 'block';
+            } else if (tabName === 'gpa') {
+                document.getElementById('gpaFrame').style.display = 'block';
+            }
+            btn.classList.add('active');
+        }
+    </script>
+
+</body>
+</html>

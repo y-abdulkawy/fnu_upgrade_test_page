@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جامعة الفيوم الأهلية - منصة الطالب</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <style>
+        /* تنسيقات شاشة الكويز المقسومة */
+        .quiz-tabs-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 20px; }
+        .quiz-tab-btn { padding: 10px 20px; border-radius: 8px; background: #fff; border: 2px solid #dee2e6; font-weight: bold; color: #555; cursor: pointer; white-space: nowrap; transition: 0.3s; }
+        .quiz-tab-btn:hover { background: #f8f9fa; }
+        .quiz-tab-btn.active { background: #0d6efd; color: white; border-color: #0d6efd; }
+        
+        .quiz-layout { display: flex; gap: 20px; flex-wrap: wrap; }
+        .quiz-sidebar { flex: 0 0 250px; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); height: fit-content; }
+        .quiz-main { flex: 1; min-width: 300px; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        @media (max-width: 768px) {
+            .quiz-layout { flex-direction: column; }
+            .quiz-sidebar { flex: auto; }
+        }
+        .home-btn { position: fixed; top: 15px; right: 15px; z-index: 9999; background-color: #6c757d; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .home-btn:hover { background-color: #5a6268; color: white; transform: translateY(-2px); }
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding-bottom: 40px; }
+        .header-box { background: linear-gradient(135deg, #0d6efd, #0a58ca); color: white; border-radius: 16px; padding: 25px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(13,110,253,0.2); }
+        .main-card { border-radius: 16px; border: none; box-shadow: 0 6px 20px rgba(0,0,0,0.06); background: #ffffff; }
+        .course-checkbox-box { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 10px; padding: 10px 14px; transition: all 0.2s; height: 100%; }
+        .course-checkbox-box:hover { background: #e7f1ff; border-color: #86b7fe; }
+        .hours-counter-badge { font-size: 1.1rem; padding: 8px 16px; border-radius: 20px; }
+        .progress-circle-box { position: relative; width: 130px; height: 130px; margin: 15px auto; }
+        .progress-circle-svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: #e9ecef; stroke-width: 10; }
+        .circle-progress { fill: none; stroke: #0d6efd; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 283; stroke-dashoffset: 283; transition: stroke-dashoffset 0.2s ease; }
+        .circle-percent-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.4rem; font-weight: bold; color: #0d6efd; }
+        .level-group-title { background: #eef4ff; border-radius: 8px; padding: 6px 12px; font-weight: bold; color: #0a58ca; margin: 12px 0 8px 0; }
+        .level-section-title { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg, #eef4ff, #dbe8ff); margin-bottom: 12px; font-weight: bold; color: #0a58ca; }
+        .doctor-badge-inline { font-size: 0.7rem; padding: 3px 8px; border-radius: 10px; }
+        .course-accordion-item { border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #fff; transition: all 0.2s; }
+        .course-accordion-item:hover { border-color: #86b7fe; box-shadow: 0 2px 10px rgba(13,110,253,0.08); }
+        .course-accordion-header { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #0a58ca; background: #fff; transition: all 0.2s; user-select: none; }
+        .course-accordion-header:hover { background: #f0f7ff; }
+        .course-accordion-header .course-title { font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+        .course-accordion-header .course-icon { color: #f0ad4e; transition: transform 0.3s; font-size: 0.85rem; display: inline-block; }
+        .course-accordion-item.open .course-accordion-header { background: #e7f1ff; border-bottom: 1px solid #d0e3ff; }
+        .course-accordion-item.open .course-icon { transform: rotate(90deg); }
+        .course-accordion-body { display: none; padding: 14px 18px; background: #fafbfc; }
+        .course-accordion-item.open .course-accordion-body { display: block; animation: slideDown 0.25s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        .course-meta-info { font-size: 0.78rem; color: #6c757d; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #e9ecef; }
+        .course-files-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+        .course-files-grid a { font-size: 0.82rem; padding: 6px 12px; border-radius: 8px; }
+        .level-checkbox-box { background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 10px; padding: 10px; transition: all 0.2s; cursor: pointer; }
+        .level-checkbox-box:hover { background: #e7f1ff; border-color: #86b7fe; }
+        .level-checkbox-box input:checked + label { color: #0a58ca; }
+        
+        .nav-tabs .nav-link { font-weight: bold; color: #555; border: none; border-bottom: 3px solid transparent; font-size: 1.1rem; }
+        .nav-tabs .nav-link.active { color: #0d6efd; border-bottom: 3px solid #0d6efd; background: transparent; }
+        
+        .quiz-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; justify-content: center; background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #dee2e6; }
+        .grid-box { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 2px solid #ccc; border-radius: 8px; cursor: pointer; font-weight: bold; background: #fff; color: #555; transition: 0.2s; user-select: none; position: relative; }
+        .grid-box:hover { background: #e9ecef; }
+        .grid-box.active { border-color: #0d6efd; background: #e7f1ff; color: #0d6efd; transform: scale(1.1); box-shadow: 0 0 8px rgba(13,110,253,0.3); }
+        .grid-box.answered { background: #198754; color: white; border-color: #198754; }
+        
+        /* تنسيق السؤال المميز (الفلاج) */
+        .grid-box.flagged { background: #ffc107; color: #000; border-color: #ffc107; }
+        .grid-box.flagged.answered { background: #ffc107; color: #000; border-color: #ffc107; }
+        .grid-box.flagged::after { content: '🚩'; font-size: 10px; position: absolute; top: -5px; right: -5px; }
+
+        .question-block { display: none; }
+        .question-block.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="home-btn">🏠 الرئيسية</a>
+
+    <div class="container mt-4" style="max-width: 1100px;">
+        
+        <div class="header-box text-center">
+            <h3 class="fw-bold mb-1">🏛️ جامعة الفيوم الأهلية</h3>
+            <h5 class="fw-normal mb-0">برنامج الكيمياء والميكروبيولوجي - منصة الطالب</h5>
+        </div>
+
+        <!-- 1. الرئيسية -->
+        <div id="homeScreen" class="main-card p-5 text-center">
+            <h4 class="fw-bold text-dark mb-4">أهلاً بك في منصة الطالب</h4>
+            <div class="row g-4 justify-content-center">
+                <div class="col-md-6">
+                    <button class="btn btn-primary w-100 py-3 fs-5 fw-bold rounded-3" onclick="showScreen('preRegisterScreen')">📝 تسجيل حساب جديد</button>
+                </div>
+                <div class="col-md-6">
+                    <button class="btn btn-outline-success w-100 py-3 fs-5 fw-bold rounded-3" onclick="showScreen('loginScreen')">🔑 الدخول على المنصة</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. التحقق من الرقم القومي -->
+        <div id="preRegisterScreen" class="main-card p-4 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <h5 class="fw-bold text-primary m-0">🔍 التحقق من الرقم القومي</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="showScreen('homeScreen')">⬅️ العودة</button>
+            </div>
+            <div class="alert alert-info py-2 small">
+                💡 <strong>ملاحظة:</strong> لازم رقمك القومي يكون مسجل عند شؤون الطلاب أولاً.
+            </div>
+            <form onsubmit="handlePreRegister(event)">
+                <div class="mb-4">
+                    <label class="form-label fw-bold fs-5">أدخل رقمك القومي (14 رقم):</label>
+                    <input type="text" id="preRegNationalId" class="form-control form-control-lg" maxlength="14" pattern="\d{14}" placeholder="14 رقم قومي" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fs-5" id="preRegBtn">تحقق واستمر</button>
+            </form>
+            <div id="preRegAlert" class="alert d-none mt-3"></div>
+        </div>
+
+        <!-- 3. تسجيل البيانات (إكمال الحساب) -->
+        <div id="registerScreen" class="main-card p-4 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                <h5 class="fw-bold text-primary m-0">إكمال بيانات الحساب</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="showScreen('homeScreen')">⬅️ العودة</button>
+            </div>
+
+            <form id="stuRegForm" onsubmit="handleStudentReg(event)">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الاسم رباعياً (بالعربي):</label>
+                        <input type="text" id="stuFullName" class="form-control" placeholder="مثال: محمد أحمد علي حسن" maxlength="60" required autocomplete="off" oninput="filterArabicOnlyInput(this)" onpaste="handleArabicPaste(event, this)" onkeypress="return blockNonArabicKey(event)">
+                        <small class="text-muted">✍️ الاسم بالعربية فقط، 4 أجزاء</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الرقم القومي (ثابت):</label>
+                        <input type="text" id="stuNationalId" class="form-control" maxlength="14" readonly required>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold fs-6 text-primary">📚 اختر المستويات التي ترغب في تسجيل مقررات فيها (يمكنك اختيار أكثر من مستوى):</label>
+                        <div class="row g-2" id="levelsCheckboxContainer">
+                            <div class="col-6 col-md-3"><div class="level-checkbox-box"><div class="form-check"><input class="form-check-input level-checkbox" type="checkbox" value="المستوى الأول" id="lvl1" onchange="renderProgramCoursesForReg()"><label class="form-check-label fw-bold" for="lvl1">📘 المستوى الأول</label></div></div></div>
+                            <div class="col-6 col-md-3"><div class="level-checkbox-box"><div class="form-check"><input class="form-check-input level-checkbox" type="checkbox" value="المستوى الثاني" id="lvl2" onchange="renderProgramCoursesForReg()"><label class="form-check-label fw-bold" for="lvl2">📗 المستوى الثاني</label></div></div></div>
+                            <div class="col-6 col-md-3"><div class="level-checkbox-box"><div class="form-check"><input class="form-check-input level-checkbox" type="checkbox" value="المستوى الثالث" id="lvl3" onchange="renderProgramCoursesForReg()"><label class="form-check-label fw-bold" for="lvl3">📙 المستوى الثالث</label></div></div></div>
+                            <div class="col-6 col-md-3"><div class="level-checkbox-box"><div class="form-check"><input class="form-check-input level-checkbox" type="checkbox" value="المستوى الرابع" id="lvl4" onchange="renderProgramCoursesForReg()"><label class="form-check-label fw-bold" for="lvl4">📕 المستوى الرابع</label></div></div></div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">رقم الهاتف:</label>
+                        <input type="tel" id="stuPhone" class="form-control" maxlength="12" minlength="12" placeholder="20xxxxxxxxxx" title="لازم يبدأ بـ 20 ويكون 12 رقم" oninput="formatPhoneInput(this)" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">البريد الإلكتروني:</label>
+                        <input type="email" id="stuEmail" class="form-control" placeholder="example@mail.com" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">رقم هاتف ولي الأمر:</label>
+                        <input type="tel" id="stuGuardianPhone" class="form-control" maxlength="12" minlength="12" placeholder="20xxxxxxxxxx" title="لازم يبدأ بـ 20 ويكون 12 رقم" oninput="formatPhoneInput(this)" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">المحافظة:</label>
+                        <select id="stuGovernorate" class="form-select" required>
+                            <option value="">اختر المحافظة...</option>
+                            <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="القليوبية">القليوبية</option><option value="البحيرة">البحيرة</option><option value="الغربية">الغربية</option><option value="بورسعيد">بورسعيد</option><option value="دمياط">دمياط</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="كفر الشيخ">كفر الشيخ</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="الوادي الجديد">الوادي الجديد</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">المركز / القسم:</label>
+                        <input type="text" id="stuCenter" class="form-control" placeholder="مثال: مركز الفيوم" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">القرية / الحي:</label>
+                        <input type="text" id="stuVillage" class="form-control" placeholder="مثال: قرية سنهور" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">صورة بطاقة الرقم القومي:</label>
+                        <input type="file" id="stuIdImage" class="form-control" accept="image/*" required>
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold m-0 fs-6 text-primary">المقررات المتاحة (بحد أقصى 18 ساعة):</label>
+                            <span class="badge bg-secondary hours-counter-badge" id="regHoursBadge">0 / 18 ساعة</span>
+                        </div>
+                        <div id="stuRegCoursesList" class="p-3 border rounded bg-light">
+                            <span class="text-muted small">اختر مستوى واحد على الأقل لعرض المقررات...</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mt-4 py-2 fs-5" id="stuRegBtn">حفظ البيانات والتسجيل</button>
+            </form>
+            <div id="regAlert" class="alert d-none mt-3"></div>
+        </div>
+
+        <!-- 4. تسجيل الدخول -->
+        <div id="loginScreen" class="main-card p-4 d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold text-success m-0">تسجيل الدخول</h5>
+                <button class="btn btn-outline-secondary btn-sm" onclick="showScreen('homeScreen')">⬅️ العودة للرئيسية</button>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="form-label fw-bold fs-5">أدخل الرقم القومي المسجل:</label>
+                    <input type="text" id="loginNationalId" class="form-control form-control-lg" maxlength="14" pattern="\d{14}" placeholder="14 رقم قومي" required>
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2 fs-5" id="loginBtn">دخول</button>
+            </form>
+            <div id="loginAlert" class="alert d-none mt-3"></div>
+        </div>
+
+        <!-- 5. واجهة الطالب -->
+        <div id="studentDashboard" class="d-none">
+            <!-- الهيدر -->
+            <div class="header-box d-flex justify-content-between align-items-center flex-wrap mb-4">
+                <div>
+                    <h4 class="fw-bold mb-1" id="stuWelcome"></h4>
+                    <span class="badge bg-light text-dark p-2 me-2" id="stuDetails"></span>
+                    <span class="badge bg-success p-2" id="stuHoursBadge"></span>
+                </div>
+                <div class="mt-2 mt-md-0">
+                    <button class="btn btn-outline-danger btn-sm fw-bold" onclick="logout()">خروج</button>
+                </div>
+            </div>
+
+            <!-- التابات -->
+            <ul class="nav nav-tabs mb-4" id="studentTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="courses-tab" data-bs-toggle="tab" data-bs-target="#courses-pane" type="button" role="tab" onclick="loadStudentCoursesList()">📚 المقررات والملفات</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="quizzes-tab" data-bs-toggle="tab" data-bs-target="#quizzes-pane" type="button" role="tab" onclick="loadStudentQuizzes()">📝 الكويزات</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-pane" type="button" role="tab" onclick="loadProfileTab()">👤 بياناتي</button>
+                </li>
+            </ul>
+
+            <!-- محتوى التابات -->
+            <div class="tab-content" id="studentTabsContent">
+                <!-- 1. تاب المقررات -->
+                <div class="tab-pane fade show active" id="courses-pane" role="tabpanel">
+                    <div class="main-card p-4">
+                        <div id="studentCoursesList"></div>
+                    </div>
+                </div>
+
+                <!-- 2. تاب الكويزات -->
+
+
+
+
+                <!-- 2. تاب الكويزات -->
+                <!-- 2. تاب الكويزات -->
+                <div class="tab-pane fade" id="quizzes-pane" role="tabpanel">
+                    <!-- كتالوج المقررات والكويزات -->
+                    <div id="quizzesCatalogContainer">
+                        <div class="main-card p-4 mb-4">
+                            <label class="form-label fw-bold fs-5 text-primary mb-3">📚 اختر المقرر لعرض الكويزات:</label>
+                            <select id="courseSelectDropdown" class="form-select form-select-lg fw-bold border-primary" onchange="filterQuizzesByCourse()">
+                                <option value="">-- جاري التحميل --</option>
+                            </select>
+                        </div>
+                        
+                        <!-- هنا هتظهر كروت الكويزات -->
+                        <div id="courseQuizzesList" class="row g-3"></div>
+                    </div>
+                    
+                    <!-- شاشة الكويز الفعلي -->
+                    <div id="quizContentArea" class="d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm">
+                            <button class="btn btn-outline-secondary fw-bold" onclick="backToQuizzesCatalog()">⬅️ العودة للكويزات</button>
+                            <h5 class="fw-bold text-success mb-0" id="activeQuizTitleHeader"></h5>
+                        </div>
+
+                        <div class="quiz-layout">
+                            <!-- اليمين: شبكة الأسئلة -->
+                            <div class="quiz-sidebar" id="quizSidebarArea">
+                                <h6 class="fw-bold mb-3 text-center">الأسئلة</h6>
+                                <div class="quiz-grid" id="activeQuizGrid"></div>
+                                <div class="mt-3 text-center text-muted small">
+                                    <span class="badge bg-success">أخضر</span> تم الإجابة <br>
+                                    <span class="badge bg-warning text-dark">أصفر</span> تم التمييز
+                                </div>
+                            </div>
+                            
+                            <!-- الشمال: السؤال -->
+                            <div class="quiz-main" id="quizMainArea">
+                                <!-- السؤال بيتحط هنا -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="noQuizzesMsg" class="text-center text-muted p-4 d-none">
+                        لا توجد كويزات متاحة حالياً.
+                    </div>
+                </div>
+
+
+
+
+
+
+
+
+
+                
+                <!-- 3. تاب بياناتي -->
+                <div class="tab-pane fade" id="profile-pane" role="tabpanel">
+                    <div class="main-card p-4 text-center">
+                        <h5 class="fw-bold text-primary mb-4">⚙️ بياناتي الشخصية</h5>
+                        <p>يمكنك تعديل بياناتك من خلال الزر التالي:</p>
+                        <button class="btn btn-outline-primary fw-bold" onclick="openStudentProfileModal()">تعديل البيانات</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal تعديل المقررات -->
+    <div class="modal fade" id="updateCoursesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title fw-bold">📝 طلب تعديل المقررات</h5>
+                    <span class="badge bg-dark ms-auto me-3 hours-counter-badge" id="editHoursBadge">0 / 18 ساعة</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info py-2 small mb-3">💡 <strong>ملاحظة:</strong> أي تعديل على المقررات لازم يوافق عليه الأدمن الأول.</div>
+                    <div id="editCoursesList">جاري جلب المقررات...</div>
+                    <div id="editAlert" class="alert d-none mt-2"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-warning fw-bold" id="submitCourseChangeBtn" onclick="submitCourseChangeRequest()">📩 إرسال طلب التعديل للأدمن</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal مؤشر التقدم -->
+    <div class="modal fade" id="circularProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content text-center p-4 rounded-4 shadow">
+                <h6 class="fw-bold text-primary mb-2" id="uploadStatusTitle">جاري رفع الملف...</h6>
+                <div class="progress-circle-box">
+                    <svg class="progress-circle-svg" viewBox="0 0 100 100">
+                        <circle class="circle-bg" cx="50" cy="50" r="45"></circle>
+                        <circle class="circle-progress" id="circleProgressBar" cx="50" cy="50" r="45"></circle>
+                    </svg>
+                    <div class="circle-percent-text" id="circlePercentText">0%</div>
+                </div>
+                <p class="text-muted small mb-0" id="uploadStatusSub">يرجى عدم إغلاق الصفحة...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal تعديل بيانات الطالب -->
+    <div class="modal fade" id="studentProfileModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">⚙️ تعديل بياناتي</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info py-2 small mb-3">💡 أي تعديل هيتبعت للإدارة للمراجعة.</div>
+                    <form id="stuProfileForm" onsubmit="saveStudentProfile(event)">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">الاسم الرباعي:</label>
+                                <input type="text" id="editStuName" class="form-control" required autocomplete="off" oninput="filterArabicOnlyInput(this)" onpaste="handleArabicPaste(event, this)" onkeypress="return blockNonArabicKey(event)">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">الرقم القومي (ثابت):</label>
+                                <input type="text" id="editStuNationalId" class="form-control" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">المستوى (ثابت):</label>
+                                <input type="text" id="editStuLevel" class="form-control" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رقم الهاتف:</label>
+                                <input type="tel" id="editStuPhone" class="form-control" maxlength="12" minlength="12" oninput="formatPhoneInput(this)" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رقم هاتف ولي الأمر:</label>
+                                <input type="tel" id="editStuGuardianPhone" class="form-control" maxlength="12" minlength="12" oninput="formatPhoneInput(this)" required>
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">البريد الإلكتروني:</label>
+                                <input type="email" id="editStuEmail" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">المحافظة:</label>
+                                <select id="editStuGovernorate" class="form-select" required>
+                                    <option value="">اختر...</option>
+                                    <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="القليوبية">القليوبية</option><option value="البحيرة">البحيرة</option><option value="الغربية">الغربية</option><option value="بورسعيد">بورسعيد</option><option value="دمياط">دمياط</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="كفر الشيخ">كفر الشيخ</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="الوادي الجديد">الوادي الجديد</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">المركز:</label>
+                                <input type="text" id="editStuCenter" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">القرية / الحي:</label>
+                                <input type="text" id="editStuVillage" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">صورة بطاقة جديدة (اختياري):</label>
+                                <input type="file" id="editStuImage" class="form-control" accept="image/*">
+                            </div>
+                            <div class="col-12"><div id="editStuProfileAlert" class="alert d-none"></div></div>
+                        </div>
+                        <div class="text-end mt-3">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                            <button type="submit" class="btn btn-primary px-4" id="editStuProfileBtn">إرسال طلب التعديل</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = 'https://fnuebook.yma00.workers.dev'; 
+        let currentUser = null;
+        let programCourses = [];
+        let currentQuizIndex = -1;
+        let quizState = {}; 
+        window.LOADED_QUIZZES = [];
+
+        window.onload = function() { loadProgramCoursesFromServer(); };
+
+        async function apiCall(action, params) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify({ action: action, ...(params || {}) })
+                });
+                return await response.json();
+            } catch (err) { return { success: false, message: 'خطأ في الاتصال: ' + err.message }; }
+        }
+
+        function loadProgramCoursesFromServer() {
+            apiCall('getProgramCourses').then(res => {
+                if (res.success && res.courses) programCourses = res.courses;
+            });
+        }
+
+        function showScreen(screenId) {
+            ['homeScreen', 'preRegisterScreen', 'registerScreen', 'loginScreen', 'studentDashboard'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('d-none');
+            });
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('d-none');
+        }
+
+        function formatPhoneInput(input) {
+            let val = input.value.replace(/\D/g, '');
+            if (val.length > 0 && !val.startsWith('20')) {
+                if (val.startsWith('0') || val.startsWith('1')) { val = '20' + val.substring(1); } else { val = '20' + val; }
+            }
+            if (val.length > 12) val = val.substring(0, 12);
+            input.value = val;
+        }
+
+        const ARABIC_CHARS_ONLY_REGEX = /[^\u0621-\u064A\u064B-\u0652\u0670\u0671\s]/g;
+        function filterArabicOnlyInput(input) {
+            const originalValue = input.value;
+            let filtered = originalValue.replace(ARABIC_CHARS_ONLY_REGEX, '').replace(/\s{2,}/g, ' ');
+            if (filtered.startsWith(' ')) filtered = filtered.replace(/^\s+/, '');
+            if (filtered !== originalValue) {
+                const cursorPos = input.selectionStart;
+                const diff = originalValue.length - filtered.length;
+                input.value = filtered;
+                try { input.setSelectionRange(Math.max(0, cursorPos - diff), Math.max(0, cursorPos - diff)); } catch(e) {}
+            }
+        }
+
+        function blockNonArabicKey(event) {
+            const e = event || window.event;
+            const charCode = e.which || e.keyCode;
+            const char = String.fromCharCode(charCode);
+            if (char === ' ') return true;
+            if (charCode < 32 || charCode === 127) return true;
+            if (e.ctrlKey || e.metaKey || e.altKey) return true;
+            if (/[\u0621-\u064A\u064B-\u0652\u0670\u0671]/.test(char)) return true;
+            e.preventDefault(); return false;
+        }
+
+        function handleArabicPaste(event, input) {
+            event.preventDefault();
+            const pastedText = (event.clipboardData || window.clipboardData).getData('text');
+            const filtered = pastedText.replace(ARABIC_CHARS_ONLY_REGEX, '').replace(/\s{2,}/g, ' ');
+            const currentValue = input.value;
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            let newValue = currentValue.substring(0, start) + filtered + currentValue.substring(end);
+            newValue = newValue.replace(ARABIC_CHARS_ONLY_REGEX, '').replace(/\s{2,}/g, ' ');
+            input.value = newValue;
+            filterArabicOnlyInput(input);
+        }
+
+        function isArabicFourPartName(name) {
+            if (!name) return false;
+            const cleaned = name.toString().trim().replace(/\s+/g, ' ');
+            const arabicOnlyRegex = /^[\u0621-\u064A\u064B-\u0652\u0670\u0671][\u0621-\u064A\u064B-\u0652\u0670\u0671\s]*$/;
+            if (!arabicOnlyRegex.test(cleaned)) return false;
+            if (/[0-9A-Za-z!@#$%^&*()_+=\-\[\]{};:'",.<>\/?\\|`~]/.test(cleaned)) return false;
+            const parts = cleaned.split(' ').filter(p => p.length > 0);
+            if (parts.length !== 4) return false;
+            for (let p of parts) { if (p.length < 2) return false; }
+            return true;
+        }
+
+        function validateNameInput(inputId, alertDivId) {
+            const input = document.getElementById(inputId);
+            const alertDiv = document.getElementById(alertDivId);
+            if (!isArabicFourPartName(input.value)) {
+                alertDiv.className = 'alert alert-danger mt-3 d-block';
+                alertDiv.innerText = '⚠️ الاسم يجب أن يكون بالعربية فقط ومكوّن من 4 أجزاء.';
+                input.classList.add('is-invalid'); input.focus(); return false;
+            }
+            input.classList.remove('is-invalid'); input.classList.add('is-valid'); return true;
+        }
+
+        function getCourseColClass(level) {
+            if (!level) return 'col-6 col-md-4';
+            var lvl = level.toString();
+            if (lvl.indexOf('الثاني') !== -1 || lvl.indexOf('الرابع') !== -1) return 'col-6 col-md-3';
+            return 'col-6 col-md-4';
+        }
+
+        function groupCoursesByLevel(courses) {
+            const groups = {};
+            courses.forEach(c => {
+                const lvl = (c.level && c.level.toString().trim()) ? c.level.toString().trim() : 'غير محدد';
+                if (!groups[lvl]) groups[lvl] = [];
+                groups[lvl].push(c);
+            });
+            const levelOrder = ['المستوى الأول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع'];
+            const sortedLevels = Object.keys(groups).sort((a, b) => {
+                const ia = levelOrder.indexOf(a);
+                const ib = levelOrder.indexOf(b);
+                return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+            return { groups, sortedLevels };
+        }
+
+        function buildCoursesHtml(courses, checkboxClass, checkedList, idPrefix) {
+            const { groups, sortedLevels } = groupCoursesByLevel(courses);
+            let html = '';
+            sortedLevels.forEach(lvl => {
+                const safeLvlId = lvl.replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, '_');
+                html += `<div class="level-group-title">📘 ${lvl}</div><div class="row g-2 mb-3">`;
+                html += groups[lvl].map((c, i) => {
+                    const checked = (checkedList && checkedList.includes(c.name)) ? 'checked' : '';
+                    const id = `${idPrefix}_${safeLvlId}_${i}`;
+                    return `
+                        <div class="${getCourseColClass(lvl)}">
+                            <div class="form-check course-checkbox-box">
+                                <input class="form-check-input ${checkboxClass}" type="checkbox" data-hours="${c.hours}" value="${c.name}" id="${id}" ${checked} onchange="checkHoursLimit('${idPrefix}', this)">
+                                <label class="form-check-label fw-bold text-dark d-flex justify-content-between align-items-center" for="${id}" style="cursor:pointer; width:100%;">
+                                    <span>${c.name}</span><span class="badge bg-secondary">${c.hours} س</span>
+                                </label>
+                            </div>
+                        </div>`;
+                }).join('');
+                html += `</div>`;
+            });
+            return html;
+        }
+
+        function renderProgramCoursesForReg() {
+            const container = document.getElementById('stuRegCoursesList');
+            const selectedLevels = Array.from(document.querySelectorAll('.level-checkbox:checked')).map(cb => cb.value);
+            
+            if (selectedLevels.length === 0) {
+                container.innerHTML = '<span class="text-muted small">اختر مستوى واحد على الأقل لعرض المقررات...</span>';
+                checkHoursLimit('reg'); return;
+            }
+            if (programCourses.length === 0) {
+                container.innerHTML = '<span class="text-muted small">جاري تحميل دليل المقررات...</span>';
+                apiCall('getProgramCourses').then(res => {
+                    if (res.success) { programCourses = res.courses; renderProgramCoursesForReg(); }
+                });
+                return;
+            }
+            const filteredCourses = programCourses.filter(c => selectedLevels.includes(c.level));
+            if (filteredCourses.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning py-2 mb-0">⚠️ لا توجد مقررات متاحة في المستويات المختارة.</div>';
+                checkHoursLimit('reg'); return;
+            }
+            container.innerHTML = '<div class="alert alert-info py-2 small mb-2">💡 يمكنك اختيار مقررات من أي مستوى (بحد أقصى 18 ساعة).</div>' + buildCoursesHtml(filteredCourses, 'reg-stu-course', [], 'reg');
+            checkHoursLimit('reg');
+        }
+
+        function checkHoursLimit(type, changedCheckbox = null) {
+            const selector = type === 'reg' ? '.reg-stu-course:checked' : '.edit-stu-course:checked';
+            const badgeId = type === 'reg' ? 'regHoursBadge' : 'editHoursBadge';
+            let total = 0;
+            document.querySelectorAll(selector).forEach(cb => { total += parseInt(cb.getAttribute('data-hours') || 0); });
+            if (total > 18) {
+                alert('عفواً! تجاوزت الحد الأقصى (18 ساعة).');
+                if (changedCheckbox) changedCheckbox.checked = false;
+                total = 0;
+                document.querySelectorAll(selector).forEach(cb => { total += parseInt(cb.getAttribute('data-hours') || 0); });
+            }
+            const badge = document.getElementById(badgeId);
+            if (badge) {
+                badge.innerText = `${total} / 18 ساعة`;
+                badge.className = total === 18 ? 'badge bg-success hours-counter-badge' : 'badge bg-primary hours-counter-badge';
+            }
+            return total;
+        }
+
+        function handlePreRegister(e) {
+            e.preventDefault();
+            const btn = document.getElementById('preRegBtn'); const alertDiv = document.getElementById('preRegAlert');
+            const nationalId = document.getElementById('preRegNationalId').value.trim();
+            btn.disabled = true; btn.innerText = 'جاري التحقق...'; alertDiv.className = 'd-none';
+            
+            apiCall('checkStudentPreRegistered', { nationalId: nationalId }).then(res => {
+                btn.disabled = false; btn.innerText = 'تحقق واستمر';
+                if (res.success && res.preRegistered) {
+                    if (res.isCompleted) {
+                        alertDiv.className = 'alert alert-info mt-3 d-block'; alertDiv.innerText = '✅ حسابك مكتمل بالفعل. جاري تحويلك...';
+                        setTimeout(() => { document.getElementById('loginNationalId').value = nationalId; showScreen('loginScreen'); }, 1500);
+                        return;
+                    }
+                    window._preRegStudent = res.student;
+                    fillRegistrationForm(res.student);
+                    document.getElementById('stuNationalId').value = res.student.nationalId;
+                    document.getElementById('stuNationalId').readOnly = true;
+                    document.getElementById('regAlert').className = 'd-none';
+                    showScreen('registerScreen');
+                } else { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = res.message; }
+            });
+        }
+
+        function fillRegistrationForm(student) {
+            if (student.fullName) document.getElementById('stuFullName').value = student.fullName;
+            if (student.phone) document.getElementById('stuPhone').value = student.phone;
+            if (student.email) document.getElementById('stuEmail').value = student.email;
+            if (student.guardianPhone) document.getElementById('stuGuardianPhone').value = student.guardianPhone;
+            if (student.governorate) document.getElementById('stuGovernorate').value = student.governorate;
+            if (student.center) document.getElementById('stuCenter').value = student.center;
+            if (student.village) document.getElementById('stuVillage').value = student.village;
+            
+            document.querySelectorAll('.level-checkbox').forEach(cb => cb.checked = false);
+            if (student.registeredCourses && student.registeredCourses.length > 0) {
+                const levelsSet = new Set();
+                student.registeredCourses.forEach(courseName => {
+                    const course = programCourses.find(c => c.name === courseName);
+                    if (course && course.level) levelsSet.add(course.level);
+                });
+                levelsSet.forEach(lvl => { document.querySelectorAll('.level-checkbox').forEach(cb => { if (cb.value === lvl) cb.checked = true; }); });
+            } else if (student.level) {
+                student.level.split('،').map(s => s.trim()).forEach(lvl => {
+                    document.querySelectorAll('.level-checkbox').forEach(cb => { if (cb.value === lvl) cb.checked = true; });
+                });
+            }
+            renderProgramCoursesForReg();
+        }
+
+        function handleStudentReg(e) {
+            e.preventDefault();
+            const btn = document.getElementById('stuRegBtn'); const alertDiv = document.getElementById('regAlert');
+            const phone = document.getElementById('stuPhone').value.trim();
+            if (!/^20\d{10}$/.test(phone)) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ رقم الهاتف يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('stuPhone').focus(); return; }
+            const guardianPhone = document.getElementById('stuGuardianPhone').value.trim();
+            if (!/^20\d{10}$/.test(guardianPhone)) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ رقم ولي الأمر يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('stuGuardianPhone').focus(); return; }
+            if (!validateNameInput('stuFullName', 'regAlert')) return;
+            
+            const selectedCourses = []; let totalHours = 0;
+            document.querySelectorAll('.reg-stu-course:checked').forEach(cb => { selectedCourses.push(cb.value); totalHours += parseInt(cb.getAttribute('data-hours') || 0); });
+            const selectedLevels = Array.from(document.querySelectorAll('.level-checkbox:checked')).map(cb => cb.value);
+            
+            if (selectedLevels.length === 0) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ يرجى اختيار مستوى واحد على الأقل.'; return; }
+            if (selectedCourses.length === 0) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ يرجى اختيار مقرر واحد على الأقل.'; return; }
+            if (totalHours > 18) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ لا يمكن التسجيل بأكثر من 18 ساعة.'; return; }
+            
+            const imageInput = document.getElementById('stuIdImage');
+            if (!imageInput.files || imageInput.files.length === 0) { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ يرجى رفع صورة بطاقة الرقم القومي.'; return; }
+            
+            const imageFile = imageInput.files[0]; const nationalId = document.getElementById('stuNationalId').value;
+            btn.disabled = true; btn.innerText = 'جاري رفع الصورة...'; alertDiv.className = 'd-none';
+            
+            apiCall('createStudentImageUploadSession', { fileName: imageFile.name, mimeType: imageFile.type, nationalId: nationalId }).then(function(sr) {
+                if (!sr || !sr.success || !sr.uploadUrl) { btn.disabled = false; btn.innerText = 'حفظ البيانات والتسجيل'; alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + (sr ? sr.message : 'خطأ'); return; }
+                uploadFileToDrive(imageFile, sr.uploadUrl, function(p) { btn.innerText = 'جاري رفع الصورة ' + Math.round(p) + '%...'; }).then(function() {
+                    btn.innerText = 'جاري حفظ البيانات...';
+                    const data = { fullName: document.getElementById('stuFullName').value.trim().replace(/\s+/g, ' '), level: selectedLevels.join('، '), selectedLevels: selectedLevels, selectedCourses: selectedCourses, totalHours: totalHours, phone: phone, nationalId: nationalId, email: document.getElementById('stuEmail').value, guardianPhone: guardianPhone, governorate: document.getElementById('stuGovernorate').value, center: document.getElementById('stuCenter').value.trim(), village: document.getElementById('stuVillage').value.trim(), nationalIdImageName: sr.uniqueName };
+                    apiCall('completeStudentRegistration', { payload: data }).then(res => {
+                        btn.disabled = false; btn.innerText = 'حفظ البيانات والتسجيل';
+                        if (res.success) { alertDiv.className = 'alert alert-success mt-3 d-block'; alertDiv.innerText = res.message; setTimeout(() => showScreen('loginScreen'), 2000); }
+                        else { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = res.message; }
+                    });
+                }).catch(function(err) { btn.disabled = false; btn.innerText = 'حفظ البيانات والتسجيل'; alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + err.message; });
+            });
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn'); const alertDiv = document.getElementById('loginAlert');
+            const nationalId = document.getElementById('loginNationalId').value;
+            btn.disabled = true; btn.innerText = 'جاري الدخول...'; alertDiv.className = 'd-none';
+            
+            apiCall('loginStudent', { nationalId: nationalId }).then(res => {
+                btn.disabled = false; btn.innerText = 'دخول';
+                if (res.success) {
+                    currentUser = res; setupStudentDashboard(res.user);
+                } else if (res.needsCompletion) {
+                    alertDiv.className = 'alert alert-warning mt-3 d-block'; alertDiv.innerText = res.message + ' جاري تحويلك...';
+                    setTimeout(() => { document.getElementById('preRegNationalId').value = nationalId; handlePreRegister(new Event('submit')); }, 1500);
+                } else { alertDiv.className = 'alert alert-danger mt-3 d-block'; alertDiv.innerText = res.message; }
+            });
+        }
+
+        function setupStudentDashboard(user) {
+            showScreen('studentDashboard');
+            document.getElementById('stuWelcome').innerText = `أهلاً بك، ${user.fullName}`;
+            document.getElementById('stuDetails').innerText = `${user.level} - الكيمياء والميكروبيولوجي`;
+            document.getElementById('stuHoursBadge').innerText = `إجمالي الساعات: ${user.totalHours || 0} ساعة`;
+            loadStudentCoursesList();
+        }
+
+        function loadStudentCoursesList() {
+            const listContainer = document.getElementById('studentCoursesList');
+            listContainer.innerHTML = '<div class="text-center p-3 text-muted">جاري جلب المقررات...</div>';
+            
+            apiCall('fetchCoursesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
+                if (res.success) {
+                    listContainer.innerHTML = '';
+                    if (res.courses.length === 0) { listContainer.innerHTML = `<div class="alert alert-warning text-center">لم يتم رفع محاضرات لمقرراتك بعد.</div>`; return; }
+                    
+                    const groups = {}; const levelOrder = ['المستوى الأول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع'];
+                    res.courses.forEach(c => { const lvl = c.level || 'غير محدد'; if (!groups[lvl]) groups[lvl] = []; groups[lvl].push(c); });
+                    const sortedLevels = Object.keys(groups).sort((a, b) => { const ia = levelOrder.indexOf(a); const ib = levelOrder.indexOf(b); return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib); });
+                    
+                    let html = '';
+                    sortedLevels.forEach(lvl => {
+                        html += `<div class="level-section-title">📘 ${lvl} <span class="badge bg-primary">${groups[lvl].length} مقرر</span></div><div class="mb-4">`;
+                        groups[lvl].forEach((c, idx) => {
+                            const uniqueId = `course_${lvl.replace(/\s/g,'_')}_${idx}`;
+                            const doctorsList = (c.doctors && c.doctors.length > 0) ? c.doctors.map(d => `<span class="badge bg-info text-dark doctor-badge-inline me-1">د. ${d}</span>`).join('') : '<span class="text-muted small">غير محدد</span>';
+                            html += `
+                                <div class="course-accordion-item" id="item_${uniqueId}">
+                                    <div class="course-accordion-header" onclick="toggleCourseAccordion('${uniqueId}')">
+                                        <div class="course-title"><span class="course-icon">▶</span><span>📖 ${c.courseName}</span></div>
+                                        <span class="badge bg-secondary" style="font-size:0.7rem;">اضغط للعرض</span>
+                                    </div>
+                                    <div class="course-accordion-body">
+                                        <div class="course-meta-info"><div class="mb-1"><strong>👨‍🏫 الدكاترة:</strong> ${doctorsList}</div><div><strong>📅 آخر تحديث:</strong> ${c.date}</div></div>
+                                        <div class="course-files-grid">${renderFileLinks(c.files)}</div>
+                                    </div>
+                                </div>`;
+                        });
+                        html += `</div>`;
+                    });
+                    listContainer.innerHTML = html;
+                }
+            });
+        }
+
+        function toggleCourseAccordion(uniqueId) {
+            const item = document.getElementById('item_' + uniqueId); if (!item) return; item.classList.toggle('open');
+        }
+
+        function renderFileLinks(fileUrl) {
+            if (!fileUrl) return '<span class="text-muted small">لا يوجد ملفات</span>';
+            try {
+                if (fileUrl.trim().startsWith('[')) {
+                    const files = JSON.parse(fileUrl); if (files.length === 0) return '<span class="text-muted small">لا يوجد ملفات</span>';
+                    return files.map(f => `<a href="${f.url}" target="_blank" class="btn btn-sm btn-outline-primary m-1">📄 ${f.title}</a>`).join('');
+                }
+            } catch(e) {}
+            return `<a href="${fileUrl}" target="_blank" class="btn btn-sm btn-primary">📖 فتح المقرر</a>`;
+        }
+
+        // ---------------- الكويزات ----------------
+   
+        function loadStudentQuizzes() {
+            const catalog = document.getElementById('quizzesCatalogContainer');
+            const contentArea = document.getElementById('quizContentArea');
+            const noQuizzesMsg = document.getElementById('noQuizzesMsg');
+            const dropdown = document.getElementById('courseSelectDropdown');
+            
+            catalog.classList.remove('d-none');
+            contentArea.classList.add('d-none');
+            noQuizzesMsg.classList.add('d-none');
+            dropdown.innerHTML = '<option value="">-- جاري التحميل --</option>';
+            document.getElementById('courseQuizzesList').innerHTML = '';
+
+            apiCall('fetchQuizzesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
+                if (!res.success || res.quizzes.length === 0) { 
+                    dropdown.innerHTML = '<option value="">لا توجد كويزات</option>';
+                    return; 
+                }
+
+                window.LOADED_QUIZZES = res.quizzes; 
+                quizState = {}; 
+                
+                // تجميع أسماء المقررات الفريدة
+                const uniqueCourses = new Set();
+                res.quizzes.forEach((quiz, idx) => {
+                    quizState[idx] = { current: 0, answers: {}, flags: {} };
+                    uniqueCourses.add(quiz.courseName);
+                });
+
+                // ملء القائمة المنسدلة
+                dropdown.innerHTML = '<option value="">-- اختر المقرر --</option>';
+                Array.from(uniqueCourses).forEach(courseName => {
+                    dropdown.innerHTML += `<option value="${courseName}">${courseName}</option>`;
+                });
+
+                // لو فيه مقرر واحد بس، نختاره أوتوماتيك
+                if (uniqueCourses.size === 1) {
+                    dropdown.value = Array.from(uniqueCourses)[0];
+                    filterQuizzesByCourse();
+                }
+            });
+        }
+
+        // دالة عرض الكويزات بناءً على المقرر المختار
+        function filterQuizzesByCourse() {
+            const selectedCourse = document.getElementById('courseSelectDropdown').value;
+            const listContainer = document.getElementById('courseQuizzesList');
+            
+            if (!selectedCourse) {
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            window.LOADED_QUIZZES.forEach((quiz, idx) => {
+                if (quiz.courseName === selectedCourse) {
+                    html += `
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card shadow-sm border-0 h-100 border-top border-4 border-success">
+                                <div class="card-body d-flex flex-column text-center">
+                                    <h5 class="fw-bold text-success mb-2">📝 ${quiz.quizTitle}</h5>
+                                    <p class="text-muted small mb-3">د. ${quiz.doctorName} <br> عدد الأسئلة: ${quiz.questions.length}</p>
+                                    <button class="btn btn-primary w-100 fw-bold mt-auto" onclick="selectQuiz(${idx})">دخول الكويز 🚀</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            listContainer.innerHTML = html || '<div class="col-12 text-center text-muted">لا توجد كويزات لهذا المقرر.</div>';
+        }
+
+        // دالة الدخول للكويز
+        function selectQuiz(quizIndex) {
+            currentQuizIndex = quizIndex;
+            
+            // إخفاء الكتالوج وإظهار شاشة الكويز
+            document.getElementById('quizzesCatalogContainer').classList.add('d-none');
+            document.getElementById('quizContentArea').classList.remove('d-none');
+            
+            // تحديث العنوان
+            document.getElementById('activeQuizTitleHeader').innerText = window.LOADED_QUIZZES[quizIndex].quizTitle;
+            
+            // رسم الكويز
+            renderQuizView();
+        }
+
+        // دالة العودة للكتالوج (القائمة المنسدلة)
+        function backToQuizzesCatalog() {
+            document.getElementById('quizzesCatalogContainer').classList.remove('d-none');
+            document.getElementById('quizContentArea').classList.add('d-none');
+            
+            // تحديث القائمة عشان لو الطالب رجع بعد ما خلص كويز
+            filterQuizzesByCourse();
+        }
+
+
+
+
+
+
+
+
+
+        
+        function renderQuizView() {
+            const quiz = window.LOADED_QUIZZES[currentQuizIndex];
+            const state = quizState[currentQuizIndex];
+            
+            const grid = document.getElementById('activeQuizGrid');
+            grid.innerHTML = quiz.questions.map((q, i) => {
+                let cls = '';
+                if (i === state.current) cls += ' active';
+                if (state.answers[i] !== undefined) cls += ' answered';
+                if (state.flags && state.flags[i]) cls += ' flagged';
+                return `<div class="grid-box${cls}" id="box_${i}" onclick="jumpToQuestion(${i})">${i + 1}</div>`;
+            }).join('');
+
+            const mainArea = document.getElementById('quizMainArea');
+            
+            if (document.getElementById(`quiz_submitted_${currentQuizIndex}`)) {
+                mainArea.innerHTML = document.getElementById(`quiz_submitted_${currentQuizIndex}`).innerHTML;
+                return;
+            }
+
+            const isFlagged = state.flags[state.current] ? true : false;
+
+            let questionsHtml = quiz.questions.map((q, i) => `
+                <div class="question-block ${i === state.current ? 'active' : ''}" id="qblock_${i}">
+                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                        <h5 class="fw-bold text-success mb-0">${quiz.quizTitle}</h5>
+                        <span class="badge bg-secondary">${quiz.courseName} - د. ${quiz.doctorName}</span>
+                    </div>
+                    <p class="fw-bold fs-5 mb-3">${i + 1}. ${q.question} <span class="badge bg-dark float-end">${q.grade} درجات</span></p>
+                    <div class="options-container">
+                        ${q.options.map((opt, oIdx) => `
+                            <div class="form-check mb-2 p-3 bg-light rounded border">
+                                <input class="form-check-input ms-2" type="radio" name="q_${i}" value="${oIdx + 1}" id="opt_${i}_${oIdx}" ${state.answers[i] === (oIdx + 1) ? 'checked' : ''}>
+                                <label class="form-check-label w-100" for="opt_${i}_${oIdx}" style="cursor:pointer;">${opt}</label>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            mainArea.innerHTML = `
+                <div id="questions_area">${questionsHtml}</div>
+                
+                <div class="d-flex justify-content-between mt-4 border-top pt-3 flex-wrap gap-2">
+                    <div>
+                        <button type="button" class="btn ${isFlagged ? 'btn-warning' : 'btn-outline-warning'} fw-bold" onclick="toggleFlag(${state.current})">
+                            🚩 ${isFlagged ? 'Unflag' : 'Flag'}
+                        </button>
+                        <button type="button" class="btn btn-info fw-bold text-white" onclick="saveCurrentAnswer()">💾 Save</button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-primary fw-bold" id="next_btn" onclick="nextQuestion()" style="visibility: ${state.current === quiz.questions.length - 1 ? 'hidden' : 'visible'}">Next ➡️</button>
+                        <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(this)">🚀 Submit</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateQuizUI() {
+            const state = quizState[currentQuizIndex]; 
+            const totalQuestions = window.LOADED_QUIZZES[currentQuizIndex].questions.length;
+            
+            for (let i = 0; i < totalQuestions; i++) {
+                const block = document.getElementById(`qblock_${i}`);
+                if(block) block.classList.toggle('active', i === state.current);
+            }
+            
+            for (let i = 0; i < totalQuestions; i++) {
+                const box = document.getElementById(`box_${i}`);
+                if (box) {
+                    box.classList.remove('active', 'answered', 'flagged');
+                    if (i === state.current) box.classList.add('active');
+                    if (state.answers[i] !== undefined) box.classList.add('answered');
+                    if (state.flags && state.flags[i]) box.classList.add('flagged');
+                }
+            }
+            
+            const prevBtn = document.getElementById('prev_btn');
+            const nextBtn = document.getElementById('next_btn');
+            if(prevBtn) prevBtn.disabled = (state.current === 0);
+            if(nextBtn) nextBtn.style.visibility = (state.current === totalQuestions - 1) ? 'hidden' : 'visible';
+        }
+
+        function saveAnswer(questionIndex, answerValue) { 
+            quizState[currentQuizIndex].answers[questionIndex] = answerValue; 
+            updateQuizUI(); 
+        }
+
+        function saveCurrentAnswer() {
+            const currentQ = quizState[currentQuizIndex].current;
+            // بندور على الاختيار اللي الطالب داس عليه
+            const selectedOption = document.querySelector(`input[name="q_${currentQ}"]:checked`);
+            
+            if (selectedOption) {
+                // بنحفظ الإجابة
+                quizState[currentQuizIndex].answers[currentQ] = parseInt(selectedOption.value);
+                // بنحدث الشبكة عشان السؤال يتلون بالأخضر
+                updateQuizUI(); 
+                // ممكن نغير شكل الزرار شوية عشان يطمن
+                event.target.classList.add('btn-success');
+                event.target.classList.remove('btn-info');
+                setTimeout(() => {
+                    event.target.classList.remove('btn-success');
+                    event.target.classList.add('btn-info');
+                }, 1000);
+            } else {
+                alert("⚠️ Please select an answer first.");
+            }
+        }
+
+        function toggleFlag(index) {
+            const state = quizState[currentQuizIndex];
+            if (!state.flags) state.flags = {};
+            state.flags[index] = !state.flags[index];
+            renderQuizView(); // Re-render to update button state and colors
+        }
+        
+        function nextQuestion() { 
+            const state = quizState[currentQuizIndex];
+            if (state.current < window.LOADED_QUIZZES[currentQuizIndex].questions.length - 1) { 
+                state.current++; 
+                renderQuizView(); // Re-render to update full UI
+            } 
+        }
+        
+        function jumpToQuestion(questionIndex) { 
+            quizState[currentQuizIndex].current = questionIndex; 
+            renderQuizView(); 
+        }
+
+        function submitQuizWizard(btn) {
+            const quiz = window.LOADED_QUIZZES[currentQuizIndex]; 
+            const state = quizState[currentQuizIndex]; 
+            const totalQuestions = quiz.questions.length;
+            let answeredCount = Object.keys(state.answers).length; 
+            let unansweredCount = totalQuestions - answeredCount;
+            
+            if (unansweredCount > 0) { 
+                if (!confirm(`⚠️ تنبيه: لم تجب على ${unansweredCount} سؤال.\nهل أنت متأكد من التسليم؟`)) return; 
+            } else { 
+                if (!confirm(`هل أنت متأكد من تسليم الكويز؟`)) return; 
+            }
+
+            let correctCount = 0, totalGrades = 0, earnedGrades = 0;
+            quiz.questions.forEach((q, idx) => { 
+                totalGrades += q.grade; 
+                if (state.answers[idx] !== undefined && parseInt(state.answers[idx]) === q.correctAnswer) { 
+                    correctCount++; 
+                    earnedGrades += q.grade; 
+                } 
+            });
+            
+            const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
+            btn.disabled = true; btn.innerText = 'جاري التسليم...';
+            
+            apiCall('saveQuizResult', { 
+                payload: { 
+                    studentName: currentUser.user.fullName, nationalId: currentUser.user.nationalId, 
+                    courseName: quiz.courseName, doctorName: quiz.doctorName, quizTitle: quiz.quizTitle, 
+                    earnedGrades: earnedGrades, totalGrades: totalGrades, percentage: percentage.toFixed(1),
+                    answers: state.answers // 👈 ضيف السطر ده عشان يبعت الإجابات
+
+                } 
+            }).then(res => {
+                const mainArea = document.getElementById('quizMainArea');
+                const resultHtml = `
+                    <div class="alert alert-success mt-4 text-center border-success shadow-sm">
+                        <h4 class="fw-bold mb-2">🎉 تم تسليم الكويز بنجاح!</h4>
+                        <h5 class="mb-3">الدرجة: <span class="badge bg-success fs-4">${earnedGrades} / ${totalGrades}</span> (${percentage.toFixed(1)}%)</h5>
+                        <p class="text-muted mb-3">عدد الإجابات الصحيحة: ${correctCount} من أصل ${totalQuestions}</p>
+                        <button type="button" class="btn btn-primary fw-bold px-4" onclick="printQuizResult()">🖨️ طباعة النتيجة</button>
+                    </div>
+                `;
+                
+                let hiddenDiv = document.getElementById(`quiz_submitted_${currentQuizIndex}`);
+                if(!hiddenDiv) {
+                    hiddenDiv = document.createElement('div');
+                    hiddenDiv.id = `quiz_submitted_${currentQuizIndex}`;
+                    hiddenDiv.style.display = 'none';
+                    document.body.appendChild(hiddenDiv);
+                }
+                hiddenDiv.innerHTML = resultHtml;
+
+                mainArea.innerHTML = resultHtml;
+                mainArea.querySelectorAll('input, button').forEach(el => el.disabled = true);
+            });
+        }
+
+        function printQuizResult() {
+            const quiz = window.LOADED_QUIZZES[currentQuizIndex];
+            const state = quizState[currentQuizIndex];
+            const studentName = currentUser.user.fullName;
+            
+            let correctCount = 0, totalGrades = 0, earnedGrades = 0;
+            quiz.questions.forEach((q, idx) => {
+                totalGrades += q.grade;
+                if (state.answers[idx] !== undefined && parseInt(state.answers[idx]) === q.correctAnswer) { correctCount++; earnedGrades += q.grade; }
+            });
+            const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
+
+            let printContent = `
+                <html dir="rtl" lang="ar"><head><title>نتيجة كويز - ${quiz.quizTitle}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 20px; background: #fff; color: #000; }
+                        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0d6efd; padding-bottom: 10px; }
+                        .header h2 { margin: 0 0 5px 0; color: #0d6efd; }
+                        .info { margin-bottom: 20px; font-size: 16px; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+                        .grade-box { font-size: 20px; font-weight: bold; color: #198754; margin: 20px 0; text-align: center; border: 2px solid #198754; padding: 15px; border-radius: 8px; background: #e8f5e9; }
+                        .question-box { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; page-break-inside: avoid; }
+                        .q-text { font-weight: bold; margin-bottom: 10px; font-size: 16px; }
+                        .answer { margin: 5px 0; font-size: 15px; padding: 5px; border-radius: 4px; }
+                        .correct { color: #198754; background: #e8f5e9; font-weight: bold; }
+                        .wrong { color: #dc3545; background: #f8d7da; font-weight: bold; }
+                        .neutral { color: #333; }
+                    </style></head><body>
+                    <div class="header"><h2>جامعة الفيوم الأهلية</h2><h4>تقرير نتيجة الكويز</h4></div>
+                    <div class="info">
+                        <p><strong>الطالب:</strong> ${studentName}</p><p><strong>الرقم القومي:</strong> ${currentUser.user.nationalId}</p>
+                        <p><strong>المقرر:</strong> ${quiz.courseName}</p><p><strong>عنوان الكويز:</strong> ${quiz.quizTitle}</p>
+                    </div>
+                    <div class="grade-box">الدرجة: ${earnedGrades} / ${totalGrades} (${percentage.toFixed(1)}%)</div>
+                    <h3>تفاصيل الإجابات:</h3>`;
+
+            quiz.questions.forEach((q, idx) => {
+                const studentAnswer = state.answers[idx]; const correctAnswer = q.correctAnswer;
+                printContent += `<div class="question-box"><div class="q-text">${idx + 1}. ${q.question}</div>`;
+                q.options.forEach((opt, oIdx) => {
+                    const optNum = oIdx + 1; let className = "neutral"; let icon = "";
+                    if (optNum === correctAnswer) { className = "correct"; icon = "✅ "; } 
+                    else if (optNum === parseInt(studentAnswer) && studentAnswer !== correctAnswer) { className = "wrong"; icon = "❌ "; }
+                    printContent += `<div class="answer ${className}">${icon}${opt}</div>`;
+                });
+                printContent += `</div>`;
+            });
+
+            printContent += `</body></html>`;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => { printWindow.print(); }, 500);
+        }
+
+        // ---------------- البروفايل ----------------
+        function loadProfileTab() {}
+
+        function openStudentProfileModal() {
+            const alertDiv = document.getElementById('editStuProfileAlert'); alertDiv.className = 'd-none';
+            apiCall('getStudentProfile', { nationalId: currentUser.user.nationalId }).then(res => {
+                if (!res.success) { alert(res.message); return; }
+                const p = res.profile;
+                window._studentOriginalData = { fullName: p.fullName || '', phone: p.phone || '', guardianPhone: p.guardianPhone || '', email: p.email || '', governorate: p.governorate || '', center: p.center || '', village: p.village || '' };
+                document.getElementById('editStuName').value = p.fullName || ''; document.getElementById('editStuNationalId').value = p.nationalId || ''; document.getElementById('editStuLevel').value = p.level || '';
+                document.getElementById('editStuPhone').value = p.phone || ''; document.getElementById('editStuGuardianPhone').value = p.guardianPhone || ''; document.getElementById('editStuEmail').value = p.email || '';
+                document.getElementById('editStuGovernorate').value = p.governorate || ''; document.getElementById('editStuCenter').value = p.center || ''; document.getElementById('editStuVillage').value = p.village || ''; document.getElementById('editStuImage').value = '';
+                new bootstrap.Modal(document.getElementById('studentProfileModal')).show();
+            });
+        }
+
+        function saveStudentProfile(e) {
+            e.preventDefault();
+            const btn = document.getElementById('editStuProfileBtn'); const alertDiv = document.getElementById('editStuProfileAlert');
+            const newPhone = document.getElementById('editStuPhone').value.trim();
+            if (!/^20\d{10}$/.test(newPhone)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ رقم الهاتف يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('editStuPhone').focus(); return; }
+            const newGuardian = document.getElementById('editStuGuardianPhone').value.trim();
+            if (!/^20\d{10}$/.test(newGuardian)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ رقم ولي الأمر يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('editStuGuardianPhone').focus(); return; }
+            const nameVal = document.getElementById('editStuName').value;
+            if (!isArabicFourPartName(nameVal)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ الاسم يجب أن يكون بالعربية فقط ومكوّن من 4 أجزاء.'; return; }
+            
+            const changes = {}; const old = window._studentOriginalData || {};
+            const newName = nameVal.trim().replace(/\s+/g, ' '); const newEmail = document.getElementById('editStuEmail').value; const newGov = document.getElementById('editStuGovernorate').value; const newCenter = document.getElementById('editStuCenter').value.trim(); const newVillage = document.getElementById('editStuVillage').value.trim();
+            
+            if (newName !== old.fullName) changes["الاسم الكامل"] = { old: old.fullName, new: newName };
+            if (newPhone !== old.phone) changes["رقم الهاتف"] = { old: old.phone, new: newPhone };
+            if (newGuardian !== old.guardianPhone) changes["رقم هاتف ولي الأمر"] = { old: old.guardianPhone, new: newGuardian };
+            if (newEmail !== old.email) changes["البريد الإلكتروني"] = { old: old.email, new: newEmail };
+            if (newGov !== old.governorate) changes["المحافظة"] = { old: old.governorate, new: newGov };
+            if (newCenter !== old.center) changes["المركز"] = { old: old.center, new: newCenter };
+            if (newVillage !== old.village) changes["القرية / الحي"] = { old: old.village, new: newVillage };
+            
+            const imageInput = document.getElementById('editStuImage'); const hasNewImage = imageInput.files && imageInput.files.length > 0;
+            if (Object.keys(changes).length === 0 && !hasNewImage) { alertDiv.className = 'alert alert-warning d-block'; alertDiv.innerText = '⚠️ مفيش تغييرات جديدة.'; return; }
+            
+            btn.disabled = true; btn.innerText = 'جاري الإرسال...';
+            if (hasNewImage) {
+                const imageFile = imageInput.files[0];
+                apiCall('createStudentImageUploadSession', { fileName: imageFile.name, mimeType: imageFile.type, nationalId: currentUser.user.nationalId }).then(function(sr) {
+                    if (!sr || !sr.success || !sr.uploadUrl) { btn.disabled = false; btn.innerText = 'إرسال طلب التعديل'; alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + (sr ? sr.message : 'خطأ'); return; }
+                    uploadFileToDrive(imageFile, sr.uploadUrl, function(p) { btn.innerText = 'جاري رفع الصورة ' + Math.round(p) + '%...'; }).then(function() { sendStudentRequest(changes, sr.uniqueName, btn, alertDiv); }).catch(function(err) { btn.disabled = false; btn.innerText = 'إرسال طلب التعديل'; alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + err.message; });
+                });
+            } else { sendStudentRequest(changes, "", btn, alertDiv); }
+        }
+
+        function sendStudentRequest(changes, imageFileName, btn, alertDiv) {
+            apiCall('submitEditRequest', { userNationalId: currentUser.user.nationalId, userType: "student", userName: currentUser.user.fullName, changes: changes, imageFileName: imageFileName }).then(res => {
+                btn.disabled = false; btn.innerText = 'إرسال طلب التعديل';
+                if (res.success) { alertDiv.className = 'alert alert-success d-block'; alertDiv.innerText = res.message; setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('studentProfileModal')).hide(); }, 3000); }
+                else { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = res.message; }
+            });
+        }
+
+        function uploadFileToDrive(file, url, onProgress) {
+            return new Promise(function(resolve, reject) {
+                const workerUrl = 'https://fnuebook.yma00.workers.dev/upload?url=' + encodeURIComponent(url);
+                const xhr = new XMLHttpRequest(); let uploadComplete = false;
+                xhr.open('PUT', workerUrl, true); xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+                xhr.upload.onprogress = function(e) { if (e.lengthComputable) onProgress((e.loaded / e.total) * 100, e.loaded, e.total); };
+                xhr.upload.onload = function() { uploadComplete = true; setTimeout(function() { resolve({ success: true }); }, 1500); };
+                xhr.onload = function() { try { const r = JSON.parse(xhr.responseText); resolve({ success: true, id: r.id }); } catch(e) { resolve({ success: true }); } };
+                xhr.onerror = function() { if (uploadComplete) resolve({ success: true }); else reject(new Error('فشل الاتصال بالسيرفر أثناء الرفع')); };
+                xhr.send(file);
+            });
+        }
+
+        function logout() {
+            currentUser = null; document.getElementById('loginNationalId').value = ''; document.getElementById('preRegNationalId').value = ''; showScreen('homeScreen');
+        }
+    </script>
+</body>
+</html>

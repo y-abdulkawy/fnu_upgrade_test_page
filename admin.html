@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم الأدمن - جامعة الفيوم الأهلية</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        .login-card { max-width: 400px; margin: 100px auto; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); background: #fff; }
+        .header-box { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .stat-card { border-radius: 12px; padding: 20px; color: white; margin-bottom: 15px; }
+        .bg-blue { background: linear-gradient(135deg, #0d6efd, #0a58ca); }
+        .bg-orange { background: linear-gradient(135deg, #fd7e14, #dc6a0a); }
+        .table-container { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        /* تنسيقات التابات */
+        .nav-tabs .nav-link { font-weight: bold; color: #555; border: none; border-bottom: 3px solid transparent; font-size: 1.1rem; }
+        .nav-tabs .nav-link.active { color: #0d6efd; border-bottom: 3px solid #0d6efd; background: transparent; }
+        .nav-tabs .nav-link:hover { border-bottom: 3px solid #86b7fe; }
+
+        /* تنسيقات الأكورديون (الطلبات الحالية/السابقة) */
+        .accordion-button { font-weight: bold; font-size: 1.1rem; }
+        .accordion-button:not(.collapsed) { background-color: #e7f1ff; color: #0d6efd; }
+        
+        .badge-pending { background-color: #ffc107; color: #000; }
+        .badge-approved { background-color: #198754; color: #fff; }
+        .badge-rejected { background-color: #dc3545; color: #fff; }
+        .home-btn { position: fixed; top: 15px; right: 15px; z-index: 9999; background-color: #6c757d; color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
+        .home-btn:hover { background-color: #5a6268; color: white; }
+        .student-row:hover { background-color: #f1f8ff; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="home-btn">🏠 الرئيسية</a>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginScreen" class="login-card">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold text-primary">👑 دخول الأدمن</h3>
+            <p class="text-muted">لوحة تحكم إدارة المنصة</p>
+        </div>
+        <form onsubmit="handleAdminLogin(event)">
+            <div class="mb-3">
+                <label class="form-label fw-bold">اسم المستخدم (Username)</label>
+                <input type="text" id="adminUser" class="form-control" required placeholder="مثال: yma00">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">كلمة المرور</label>
+                <input type="password" id="adminPass" class="form-control" required placeholder="********">
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" id="loginBtn">دخول</button>
+        </form>
+        <div id="loginAlert" class="alert d-none mt-3"></div>
+    </div>
+
+    <!-- لوحة التحكم (مخفية في البداية) -->
+    <div id="dashboardScreen" class="container mt-4 d-none" style="max-width: 1200px;">
+        
+        <!-- الهيدر -->
+        <div class="header-box d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold mb-0">👑 لوحة تحكم الأدمن</h3>
+                <small id="adminWelcome">مرحباً بك</small>
+            </div>
+            <div>
+                <button class="btn btn-light btn-sm fw-bold" onclick="logoutAdmin()">🚪 تسجيل خروج</button>
+            </div>
+        </div>
+
+        <!-- الإحصائيات -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="stat-card bg-blue d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">👨‍🎓 إجمالي الطلاب</h5>
+                        <small>المسجلين في قاعدة البيانات</small>
+                    </div>
+                    <h2 class="mb-0" id="statTotalStudents">0</h2>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="stat-card bg-orange d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">📩 طلبات قيد المراجعة</h5>
+                        <small>تحتاج إلى موافقة أو رفض</small>
+                    </div>
+                    <h2 class="mb-0" id="statPendingReqs">0</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط التابات -->
+        <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="requests-tab" data-bs-toggle="tab" data-bs-target="#requests-pane" type="button" role="tab" onclick="loadRequests()">📋 الطلبات</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="students-tab" data-bs-toggle="tab" data-bs-target="#students-pane" type="button" role="tab" onclick="loadAllStudents()">👨‍🎓 متابعة الطلاب</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="doctors-tab" data-bs-toggle="tab" data-bs-target="#doctors-pane" type="button" role="tab" onclick="loadDoctorUploads()">👨‍🏫 متابعة الدكاترة</button>
+            </li>
+        </ul>
+
+        <!-- محتوى التابات -->
+        <div class="tab-content" id="adminTabsContent">
+            
+            <!-- 1. تاب الطلبات -->
+            <div class="tab-pane fade show active" id="requests-pane" role="tabpanel">
+                <div class="table-container">
+                    
+                    <!-- الطلبات الحالية (قيد المراجعة) -->
+                    <div class="accordion mb-3" id="currentRequestsAccordion">
+                        <div class="accordion-item border-warning">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button text-warning" type="button" data-bs-toggle="collapse" data-bs-target="#currentRequestsCollapse" aria-expanded="true">
+                                    ⏳ طلبات حالية (قيد المراجعة) - <span id="currentReqsCount" class="badge bg-warning text-dark ms-1">0</span>
+                                </button>
+                            </h2>
+                            <div id="currentRequestsCollapse" class="accordion-collapse collapse show">
+                                <div class="accordion-body p-0">
+                                    <div class="d-flex justify-content-end p-2 bg-light border-bottom">
+                                        <button class="btn btn-success btn-sm fw-bold" onclick="approveAllRequests(event)">✅ قبول جميع الطلبات المعلقة</button>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>ID الطلب</th>
+                                                    <th>اسم الطالب</th>
+                                                    <th>الرقم القومي</th>
+                                                    <th>نوع التغيير</th>
+                                                    <th>القيمة القديمة</th>
+                                                    <th>القيمة الجديدة</th>
+                                                    <th>الإجراءات</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="currentRequestsBody">
+                                                <tr><td colspan="7" class="text-center text-muted">جاري التحميل...</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الطلبات السابقة (مكتملة/مرفوضة) -->
+                    <div class="accordion" id="pastRequestsAccordion">
+                        <div class="accordion-item border-secondary">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#pastRequestsCollapse">
+                                    ✅ طلبات سابقة (مكتملة/مرفوضة) - <span id="pastReqsCount" class="badge bg-secondary ms-1">0</span>
+                                </button>
+                            </h2>
+                            <div id="pastRequestsCollapse" class="accordion-collapse collapse">
+                                <div class="accordion-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>ID الطلب</th>
+                                                    <th>اسم الطالب</th>
+                                                    <th>الرقم القومي</th>
+                                                    <th>نوع التغيير</th>
+                                                    <th>القيمة القديمة</th>
+                                                    <th>القيمة الجديدة</th>
+                                                    <th>الحالة</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="pastRequestsBody">
+                                                <tr><td colspan="7" class="text-center text-muted">جاري التحميل...</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 2. تاب متابعة الطلاب  ---------------------------------------------------------------------------------------------------------- -->
+            <!-- 2. تاب متابعة الطلاب (مسلسل + فلترة) -->
+            <div class="tab-pane fade" id="students-pane" role="tabpanel">
+                <div class="table-container">
+                    
+                    <!-- الهيدر والفلترة -->
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h5 class="fw-bold text-primary mb-0">👨‍🎓 قائمة الطلاب المسجلين</h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary" id="studentsCountBadge">0 طالب</span>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="loadAllStudents()">🔄 تحديث</button>
+                        </div>
+                    </div>
+
+                    <!-- شريط الفلترة -->
+                    <div class="row g-2 mb-3 bg-light p-3 rounded border">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small mb-1">🔍 بحث (الاسم أو الرقم القومي):</label>
+                            <input type="text" id="searchStudent" class="form-control form-control-sm" placeholder="اكتب اسم الطالب أو رقمه..." oninput="applyStudentFilters()">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small mb-1">📚 المستوى:</label>
+                            <select id="filterLevel" class="form-select form-select-sm" onchange="applyStudentFilters()">
+                                <option value="">كل المستويات</option>
+                                <option value="المستوى الأول">المستوى الأول</option>
+                                <option value="المستوى الثاني">المستوى الثاني</option>
+                                <option value="المستوى الثالث">المستوى الثالث</option>
+                                <option value="المستوى الرابع">المستوى الرابع</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small mb-1">⏱️ عدد الساعات:</label>
+                            <select id="filterHours" class="form-select form-select-sm" onchange="applyStudentFilters()">
+                                <option value="">كل الساعات</option>
+                                <option value="less12">أقل من 12 ساعة</option>
+                                <option value="12to15">من 12 إلى 15 ساعة</option>
+                                <option value="15to18">من 15 إلى 18 ساعة</option>
+                                <option value="more18">أكثر من 18 ساعة</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-outline-danger btn-sm w-100" onclick="resetStudentFilters()">🗑️ مسح الفلتر</button>
+                        </div>
+                    </div>
+                    
+                    <!-- هنا هيظهر المسلسل (List) -->
+                    <div class="list-group" id="allStudentsList">
+                        <div class="text-center text-muted p-3">اختر التاب لعرض الطلاب...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. تاب متابعة الدكاترة -->
+            <div class="tab-pane fade" id="doctors-pane" role="tabpanel">
+                <div class="table-container">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-warning mb-0">👨‍🏫 الملفات اللي رفعها الدكاترة</h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="loadDoctorUploads()">🔄 تحديث</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>اسم المقرر</th>
+                                    <th>المستوى</th>
+                                    <th>اسم الدكتور</th>
+                                    <th>تاريخ الرفع</th>
+                                    <th>عدد الملفات</th>
+                                    <th>الملفات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doctorUploadsBody">
+                                <tr><td colspan="6" class="text-center text-muted">اختر التاب لعرض الملفات...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = 'https://fnuebook.yma00.workers.dev'; 
+        let currentAdmin = null;
+        let ALL_STUDENTS_DATA = []; // عشان نخزن كل الطلاب ونفلتر عليهم
+
+        async function apiCall(action, params) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify({ action: action, ...(params || {}) })
+                });
+                return await response.json();
+            } catch (err) {
+                return { success: false, message: 'خطأ في الاتصال: ' + err.message };
+            }
+        }
+
+        // 1. تسجيل الدخول
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const alertDiv = document.getElementById('loginAlert');
+            const user = document.getElementById('adminUser').value.trim();
+            const pass = document.getElementById('adminPass').value;
+
+            btn.disabled = true;
+            btn.innerText = 'جاري التحقق...';
+            alertDiv.className = 'd-none';
+
+            apiCall('adminLogin', { username: user, password: pass }).then(res => {
+                btn.disabled = false;
+                btn.innerText = 'دخول';
+                if (res.success) {
+                    currentAdmin = res.adminName;
+                    document.getElementById('loginScreen').classList.add('d-none');
+                    document.getElementById('dashboardScreen').classList.remove('d-none');
+                    document.getElementById('adminWelcome').innerText = 'مرحباً بك، ' + res.adminName;
+                    loadStats();
+                    loadRequests();
+                } else {
+                    alertDiv.className = 'alert alert-danger mt-3 d-block';
+                    alertDiv.innerText = res.message;
+                }
+            });
+        }
+
+        function logoutAdmin() {
+            currentAdmin = null;
+            document.getElementById('dashboardScreen').classList.add('d-none');
+            document.getElementById('loginScreen').classList.remove('d-none');
+            document.getElementById('adminUser').value = '';
+            document.getElementById('adminPass').value = '';
+        }
+
+        // 2. تحميل الإحصائيات
+        function loadStats() {
+            apiCall('adminGetStats').then(res => {
+                if (res.success) {
+                    document.getElementById('statTotalStudents').innerText = res.totalStudents;
+                    document.getElementById('statPendingReqs').innerText = res.pendingRequests;
+                }
+            });
+        }
+
+        // 3. تحميل الطلبات (حالية وسابقة)
+        function loadRequests() {
+            const currentBody = document.getElementById('currentRequestsBody');
+            const pastBody = document.getElementById('pastRequestsBody');
+            currentBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">جاري التحميل...</td></tr>';
+            pastBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">جاري التحميل...</td></tr>';
+            
+            apiCall('adminGetRequests').then(res => {
+                if (!res.success) {
+                    currentBody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">${res.message}</td></tr>`;
+                    return;
+                }
+
+                const currentReqs = res.requests.filter(r => r.status === 'قيد المراجعة');
+                const pastReqs = res.requests.filter(r => r.status !== 'قيد المراجعة');
+
+                document.getElementById('currentReqsCount').innerText = currentReqs.length;
+                document.getElementById('pastReqsCount').innerText = pastReqs.length;
+
+                // تعبئة الطلبات الحالية
+                if (currentReqs.length === 0) {
+                    currentBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">لا توجد طلبات حالية</td></tr>';
+                } else {
+                    currentBody.innerHTML = currentReqs.map(r => {
+                        let oldVal = r.oldValue ? r.oldValue.toString() : '';
+                        let newVal = r.newValue ? r.newValue.toString() : '';
+                        if (oldVal.length > 30) oldVal = oldVal.substring(0, 30) + '...';
+                        if (newVal.length > 30) newVal = newVal.substring(0, 30) + '...';
+
+                        return `
+                            <tr>
+                                <td><small>${r.requestId || '-'}</small></td>
+                                <td><b style="cursor:pointer; color:#0d6efd; text-decoration:underline;" onclick="viewStudentData('${r.nationalId}')">${r.userName || '-'}</b></td>
+                                <td>${r.nationalId || '-'}</td>
+                                <td><span class="badge bg-secondary">${r.field || '-'}</span></td>
+                                <td><small class="text-muted">${oldVal || '-'}</small></td>
+                                <td><small class="text-success fw-bold">${newVal || '-'}</small></td>
+                                <td>
+                                    <button class="btn btn-sm btn-success me-1" onclick="updateStatus(${r.row}, 'تمت الموافقة', '${r.requestId}')">✅ موافقة</button>
+                                    <button class="btn btn-sm btn-danger" onclick="updateStatus(${r.row}, 'مرفوض', '${r.requestId}')">❌ رفض</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                // تعبئة الطلبات السابقة
+                if (pastReqs.length === 0) {
+                    pastBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">لا توجد طلبات سابقة</td></tr>';
+                } else {
+                    pastBody.innerHTML = pastReqs.map(r => {
+                        let statusBadge = r.status === 'تمت الموافقة' 
+                            ? '<span class="badge badge-approved">✅ تمت الموافقة</span>' 
+                            : '<span class="badge badge-rejected">❌ مرفوض</span>';
+                        
+                        let oldVal = r.oldValue ? r.oldValue.toString() : '';
+                        let newVal = r.newValue ? r.newValue.toString() : '';
+                        if (oldVal.length > 30) oldVal = oldVal.substring(0, 30) + '...';
+                        if (newVal.length > 30) newVal = newVal.substring(0, 30) + '...';
+
+                        return `
+                            <tr>
+                                <td><small>${r.requestId || '-'}</small></td>
+                                <td><b style="cursor:pointer; color:#0d6efd; text-decoration:underline;" onclick="viewStudentData('${r.nationalId}')">${r.userName || '-'}</b></td>
+                                <td>${r.nationalId || '-'}</td>
+                                <td><span class="badge bg-secondary">${r.field || '-'}</span></td>
+                                <td><small class="text-muted">${oldVal || '-'}</small></td>
+                                <td><small class="text-success fw-bold">${newVal || '-'}</small></td>
+                                <td>${statusBadge}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            });
+        }
+
+        // 4. الموافقة / الرفض
+        function updateStatus(row, status, requestId) {
+            const note = prompt(`أدخل ملاحظة (اختياري) لـ ${status === 'تمت الموافقة' ? 'الموافقة' : 'الرفض'}:`, '');
+            if (note === null) return;
+
+            apiCall('adminUpdateRequestStatus', {
+                row: row,
+                status: status,
+                adminNote: note,
+                requestId: requestId
+            }).then(res => {
+                if (res.success) {
+                    alert(res.message);
+                    loadRequests();
+                    loadStats();
+                } else {
+                    alert('خطأ: ' + res.message);
+                }
+            });
+        }
+
+        // 5. عرض بيانات الطالب (مودال)
+        function viewStudentData(nationalId) {
+            apiCall('adminGetStudentData', { nationalId: nationalId }).then(res => {
+                if (!res.success) { alert(res.message); return; }
+                const s = res.student;
+                const coursesList = s.courses.length > 0 ? s.courses.map(c => `<li>${c}</li>`).join('') : '<li class="text-muted">لا يوجد مقررات مسجلة</li>';
+                
+                const htmlContent = `
+                    <div style="text-align: right;">
+                        <p><b>الاسم:</b> ${s.fullName}</p>
+                        <p><b>المستوى:</b> ${s.level}</p>
+                        <p><b>إجمالي الساعات:</b> ${s.totalHours} ساعة</p>
+                        <p><b>الهاتف:</b> ${s.phone}</p>
+                        <p><b>الإيميل:</b> ${s.email}</p>
+                        <hr>
+                        <h6 class="text-primary fw-bold">📚 المقررات المسجلة حالياً:</h6>
+                        <ul>${coursesList}</ul>
+                    </div>
+                `;
+                
+                const modalHtml = `
+                    <div class="modal fade" id="studentDataModal" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header bg-primary text-white">
+                                    <h5 class="modal-title">👨‍🎓 بيانات الطالب</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">${htmlContent}</div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                const oldModal = document.getElementById('studentDataModal');
+                if (oldModal) oldModal.remove();
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+                new bootstrap.Modal(document.getElementById('studentDataModal')).show();
+            });
+        }
+
+        // 6. قبول جميع الطلبات
+        function approveAllRequests(event) {
+            if (!confirm('هل أنت متأكد من قبول جميع الطلبات المعلقة؟ سيتم تطبيق التغييرات فوراً على بيانات الطلاب.')) return;
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerText = 'جاري القبول...';
+            
+            apiCall('adminApproveAllRequests').then(res => {
+                btn.disabled = false;
+                btn.innerText = '✅ قبول جميع الطلبات المعلقة';
+                alert(res.message);
+                loadRequests();
+                loadStats();
+            });
+        }
+
+        // 7. تحميل قائمة الطلاب (تاب متابعة الطلاب)
+        // 7. تحميل قائمة الطلاب (من السيرفر)
+        // 7. تحميل قائمة الطلاب (من السيرفر)
+        function loadAllStudents() {
+            const listContainer = document.getElementById('allStudentsList');
+            listContainer.innerHTML = '<div class="text-center text-muted p-3">جاري التحميل...</div>';
+            
+            apiCall('adminGetAllStudents').then(res => {
+                console.log("Response from API:", res); // سطر مهم للتأكد في الكونسول
+                if (!res.success) {
+                    listContainer.innerHTML = `<div class="alert alert-danger text-center">${res.message}</div>`;
+                    return;
+                }
+                
+                ALL_STUDENTS_DATA = res.students;
+                ALL_STUDENTS_DATA.sort((a, b) => a.fullName.localeCompare(b.fullName, 'ar'));
+                applyStudentFilters();
+            });
+        }
+
+        // 8. دالة الفلترة (اللي بتشتغل مع البحث والمستوى والساعات)
+        function applyStudentFilters() {
+            const searchText = document.getElementById('searchStudent').value.trim().toLowerCase();
+            const filterLevel = document.getElementById('filterLevel').value;
+            const filterHours = document.getElementById('filterHours').value;
+            const listContainer = document.getElementById('allStudentsList');
+            const countBadge = document.getElementById('studentsCountBadge');
+
+            // فلترة البيانات
+            let filtered = ALL_STUDENTS_DATA.filter(s => {
+                // 1. فلترة البحث
+                const matchesSearch = s.fullName.toLowerCase().includes(searchText) || s.nationalId.includes(searchText);
+                
+                // 2. فلترة المستوى
+                const matchesLevel = filterLevel === "" || s.level === filterLevel;
+                
+                // 3. فلترة الساعات
+                let matchesHours = true;
+                const hours = Number(s.totalHours) || 0;
+                if (filterHours === 'less12') matchesHours = hours < 12;
+                else if (filterHours === '12to15') matchesHours = hours >= 12 && hours <= 15;
+                else if (filterHours === '15to18') matchesHours = hours > 15 && hours <= 18;
+                else if (filterHours === 'more18') matchesHours = hours > 18;
+
+                return matchesSearch && matchesLevel && matchesHours;
+            });
+
+            // تحديث العداد
+            countBadge.innerText = filtered.length + ' طالب';
+
+            // عرض النتيجة
+            if (filtered.length === 0) {
+                listContainer.innerHTML = '<div class="text-center text-muted p-3">لا يوجد طلاب مطابقين للفلترة الحالية.</div>';
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map((s, index) => `
+                <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center student-row" 
+                     onclick="viewStudentData('${s.nationalId}')" 
+                     style="cursor: pointer; transition: 0.2s;">
+                    
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-secondary rounded-pill">${index + 1}</span>
+                        <div>
+                            <h6 class="mb-1 fw-bold text-primary">${s.fullName}</h6>
+                            <small class="text-muted">🆔 ${s.nationalId}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-info text-dark">${s.level}</span>
+                        <span class="badge bg-dark">${s.totalHours} ساعة</span>
+                        <button class="btn btn-sm btn-outline-primary">👁️ عرض</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 9. دالة مسح الفلتر
+        function resetStudentFilters() {
+            document.getElementById('searchStudent').value = '';
+            document.getElementById('filterLevel').value = '';
+            document.getElementById('filterHours').value = '';
+            applyStudentFilters();
+        }
+
+        // 10. تحميل ملفات الدكاترة (تاب متابعة الدكاترة)
+        function loadDoctorUploads() {
+            const tbody = document.getElementById('doctorUploadsBody');
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">جاري التحميل...</td></tr>';
+            
+            apiCall('adminGetAllDoctorUploads').then(res => {
+                if (!res.success) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">${res.message}</td></tr>`;
+                    return;
+                }
+                if (res.uploads.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">لم يقم أي دكتور برفع ملفات بعد.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = res.uploads.map(u => {
+                    let filesHtml = '';
+                    if (u.filesCount === 0) {
+                        filesHtml = '<span class="text-muted small">لا يوجد ملفات</span>';
+                    } else {
+                        filesHtml = u.files.map(f => {
+                            const docBadge = f.doctorName ? `<span class="badge bg-info text-dark small">د. ${f.doctorName}</span>` : '';
+                            return `<a href="${f.url}" target="_blank" class="btn btn-sm btn-outline-primary m-1" style="font-size:0.75rem;">📄 ${f.title || 'ملف'} ${docBadge}</a>`;
+                        }).join('');
+                    }
+                    return `
+                        <tr>
+                            <td><b>${u.courseName}</b></td>
+                            <td><span class="badge bg-secondary">${u.level || '-'}</span></td>
+                            <td><span class="badge bg-primary">د. ${u.doctorName}</span></td>
+                            <td><small>${u.date || '-'}</small></td>
+                            <td><span class="badge bg-dark">${u.filesCount}</span></td>
+                            <td style="max-width: 300px;">${filesHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
+            });
+        }
+    </script>
+</body>
+</html>
