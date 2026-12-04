@@ -705,23 +705,53 @@
             });
         }
 
+
         function downloadQuizTemplate() {
             const data = [
-                ["اسم الكويز", "السؤال", "اختيار 1", "اختيار 2", "اختيار 3", "اختيار 4", "رقم الإجابة الصح (1-4)", "الدرجة"],
-                ["كويز 1", "ما هو الرمز الكيميائي للماء؟", "H2O", "CO2", "O2", "NaCl", 1, 2],
-                ["كويز 1", "ما هو العدد الذري للكربون؟", "6", "12", "14", "8", 1, 2],
-                ["كويز 2", "وحدة قياس القوة هي؟", "النيوتن", "الجول", "الواط", "الباسكال", 1, 1]
+                [
+                    "اسم الكويز", 
+                    "النوع (training / assignment)", 
+                    "وقت البداية (YYYY-MM-DDTHH:MM)", 
+                    "وقت النهاية (YYYY-MM-DDTHH:MM)", 
+                    "المدة بالدقائق", 
+                    "السؤال", 
+                    "اختيار 1", 
+                    "اختيار 2", 
+                    "اختيار 3", 
+                    "اختيار 4", 
+                    "رقم الإجابة الصح (1-4)", 
+                    "الدرجة"
+                ],
+                [
+                    "كويز 1 (تدريبي)", 
+                    "training", 
+                    "", 
+                    "", 
+                    "", 
+                    "ما هو الرمز الكيميائي للماء؟", 
+                    "H2O", "CO2", "O2", "NaCl", 
+                    1, 2
+                ],
+                [
+                    "اسنمنت 1", 
+                    "assignment", 
+                    "2026-12-10T10:00", 
+                    "2026-12-12T23:59", 
+                    60, 
+                    "وحدة قياس القوة هي؟", 
+                    "النيوتن", "الجول", "الواط", "الباسكال", 
+                    1, 2
+                ]
             ];
             const ws = XLSX.utils.aoa_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Quizzes");
-            XLSX.writeFile(wb, "نموذج_كويزات_متعددة.xlsx");
+            XLSX.writeFile(wb, "نموذج_كويزات_واسنمنت.xlsx");
         }
         
         async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
-          //  const defaultTitle = document.getElementById('excelQuizTitle').value.trim();
             const alertDiv = document.getElementById('excelAlert');
             const btn = document.getElementById('uploadExcelBtn');
         
@@ -755,31 +785,54 @@
         
                     if (rows.length < 2) throw new Error("الملف فارغ أو لا يحتوي على أسئلة.");
         
-                    // تجميع الأسئلة في كائن حسب اسم الكويز في العمود الأول
                     const groupedQuizzes = {};
         
                     for (let i = 1; i < rows.length; i++) {
                         const row = rows[i];
-                        // تخطي الصفوف الفارغة أو التي لا تحتوي على نص سؤال (العمود الثاني)
-                        if (!row || row.length === 0 || !row[1]) continue;
+                        // تخطي الصفوف الفارغة أو التي لا تحتوي على نص سؤال (العمود F / رقم 5)
+                        if (!row || row.length === 0 || !row[5]) continue;
         
-                        // اسم الكويز من العمود الأول، وإذا ترك فارغاً يستخدم الاسم المكتوب في الشاشة
                         const quizName = row[0] ? String(row[0]).trim() : '';
                         if (!quizName) {
                             throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
                         }
+        
+                        // قراءة النوع وتوحيده (يدعم العربي والإنجليزي)
+                        const rawType = row[1] ? String(row[1]).trim().toLowerCase() : 'training';
+                        const quizType = (rawType === 'assignment' || rawType === 'اسنمنت' || rawType === 'أسايمنت') 
+                            ? 'assignment' 
+                            : 'training';
+        
+                        // إنشاء بيانات الكويز من أول صف يظهر فيه اسمه
                         if (!groupedQuizzes[quizName]) {
-                            groupedQuizzes[quizName] = [];
+                            const startDate = row[2] ? String(row[2]).trim() : '';
+                            const endDate = row[3] ? String(row[3]).trim() : '';
+                            const durationMinutes = parseInt(row[4], 10) || 0;
+        
+                            if (quizType === 'assignment' && (!startDate || !endDate)) {
+                                throw new Error(`الاسنمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
+                            }
+        
+                            groupedQuizzes[quizName] = {
+                                quizTitle: quizName,
+                                courseName: course,
+                                doctorName: currentDoctor.name,
+                                quizType: quizType,
+                                startDate: quizType === 'assignment' ? startDate : '',
+                                endDate: quizType === 'assignment' ? endDate : '',
+                                durationMinutes: quizType === 'assignment' ? durationMinutes : 0,
+                                questions: []
+                            };
                         }
         
-                        groupedQuizzes[quizName].push({
-                            question: String(row[1]).trim(),
-                            opt1: row[2] ? String(row[2]).trim() : "",
-                            opt2: row[3] ? String(row[3]).trim() : "",
-                            opt3: row[4] ? String(row[4]).trim() : "",
-                            opt4: row[5] ? String(row[5]).trim() : "",
-                            correctAnswer: parseInt(row[6]) || 1,
-                            grade: parseInt(row[7]) || 1
+                        groupedQuizzes[quizName].questions.push({
+                            question: String(row[5]).trim(),
+                            opt1: row[6] ? String(row[6]).trim() : "",
+                            opt2: row[7] ? String(row[7]).trim() : "",
+                            opt3: row[8] ? String(row[8]).trim() : "",
+                            opt4: row[9] ? String(row[9]).trim() : "",
+                            correctAnswer: parseInt(row[10]) || 1,
+                            grade: parseInt(row[11]) || 1
                         });
                     }
         
@@ -788,7 +841,6 @@
                         throw new Error("لم يتم العثور على أسئلة صالحة في الملف.");
                     }
         
-                    // رفع كل كويز مستقل إلى السيرفر
                     let uploadedCount = 0;
                     alertDiv.className = 'alert alert-info mt-3 d-block';
         
@@ -797,15 +849,7 @@
                         btn.innerText = `جاري رفع (${uploadedCount}/${quizNames.length})...`;
                         alertDiv.innerText = `⏳ جاري رفع: "${qTitle}" (${uploadedCount} من ${quizNames.length})...`;
         
-                        const payload = {
-                            quizTitle: qTitle,
-                            courseName: course,
-                            doctorName: currentDoctor.name,
-                            quizType: 'training',
-                            questions: groupedQuizzes[qTitle]
-                        };
-        
-                        const res = await apiCall('submitQuizUpload', { payload: payload });
+                        const res = await apiCall('submitQuizUpload', { payload: groupedQuizzes[qTitle] });
                         if (!res.success) {
                             throw new Error(`فشل رفع "${qTitle}": ${res.message}`);
                         }
@@ -817,7 +861,6 @@
                     alertDiv.innerText = `✅ تم رفع جميع الكويزات بنجاح! (الإجمالي: ${uploadedCount} كويز)`;
         
                     document.getElementById('excelQuizCourse').value = '';
-                 //   document.getElementById('excelQuizTitle').value = '';
                     fileInput.value = '';
                     document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
         
@@ -838,7 +881,7 @@
         
             reader.readAsArrayBuffer(file);
         }
-
+        
         function loadMyUploads() {
             const container = document.getElementById('myFilesContainer');
             container.innerHTML = '<div class="text-center text-muted p-3">جاري التحميل...</div>';
