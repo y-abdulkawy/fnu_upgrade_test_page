@@ -711,31 +711,31 @@
 
         function downloadQuizTemplate() {
             const data = [
-                ["السؤال", "اختيار 1", "اختيار 2", "اختيار 3", "اختيار 4", "رقم الإجابة الصح (1-4)", "الدرجة"],
-                ["ما هو الرمز الكيميائي للماء؟", "H2O", "CO2", "O2", "NaCl", 1, 2],
-                ["ما هو العدد الذري للكربون؟", "6", "12", "14", "8", 1, 2]
+                ["اسم الكويز", "السؤال", "اختيار 1", "اختيار 2", "اختيار 3", "اختيار 4", "رقم الإجابة الصح (1-4)", "الدرجة"],
+                ["كويز 1", "ما هو الرمز الكيميائي للماء؟", "H2O", "CO2", "O2", "NaCl", 1, 2],
+                ["كويز 1", "ما هو العدد الذري للكربون؟", "6", "12", "14", "8", 1, 2],
+                ["كويز 2", "وحدة قياس القوة هي؟", "النيوتن", "الجول", "الواط", "الباسكال", 1, 1]
             ];
             const ws = XLSX.utils.aoa_to_sheet(data);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Quiz");
-            XLSX.writeFile(wb, "نموذج_كويز.xlsx");
+            XLSX.utils.book_append_sheet(wb, ws, "Quizzes");
+            XLSX.writeFile(wb, "نموذج_كويزات_متعددة.xlsx");
         }
-
-        function uploadExcelQuiz() {
+        
+        async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
-            const title = document.getElementById('excelQuizTitle').value.trim();
+            const defaultTitle = document.getElementById('excelQuizTitle').value.trim();
             const alertDiv = document.getElementById('excelAlert');
             const btn = document.getElementById('uploadExcelBtn');
-
+        
             const checkboxes = document.querySelectorAll('.excel-lvl-chk:checked');
             let selectedLevels = [];
             checkboxes.forEach(cb => selectedLevels.push(cb.value));
-            const level = selectedLevels.join(', ');
-
-            if (!course || !title || selectedLevels.length === 0) {
+        
+            if (!course || selectedLevels.length === 0) {
                 alertDiv.className = 'alert alert-warning mt-3 d-block';
-                alertDiv.innerText = '⚠️ يرجى اختيار المقرر والمستوى وكتابة عنوان الكويز أولاً.';
+                alertDiv.innerText = '⚠️ يرجى اختيار المقرر والمستوى أولاً.';
                 return;
             }
             if (!fileInput.files || fileInput.files.length === 0) {
@@ -743,66 +743,104 @@
                 alertDiv.innerText = '⚠️ يرجى اختيار ملف الإكسيل.';
                 return;
             }
-
+        
             const file = fileInput.files[0];
             const reader = new FileReader();
-            btn.disabled = true; btn.innerText = 'جاري القراءة...'; alertDiv.className = 'd-none';
-
-            reader.onload = function(e) {
+            btn.disabled = true;
+            btn.innerText = 'جاري القراءة...';
+            alertDiv.className = 'd-none';
+        
+            reader.onload = async function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, {type: 'array'});
+                    const workbook = XLSX.read(data, { type: 'array' });
                     const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-                    
-                    if (rows.length < 2) throw new Error("الملف فاضي أو مفيش فيه أسئلة.");
-
-                    const questions = [];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+        
+                    if (rows.length < 2) throw new Error("الملف فارغ أو لا يحتوي على أسئلة.");
+        
+                    // تجميع الأسئلة في كائن حسب اسم الكويز في العمود الأول
+                    const groupedQuizzes = {};
+        
                     for (let i = 1; i < rows.length; i++) {
                         const row = rows[i];
-                        if (!row || row.length === 0 || !row[0]) continue;
-                        questions.push({
-                            question: row[0] ? String(row[0]) : "",
-                            opt1: row[1] ? String(row[1]) : "",
-                            opt2: row[2] ? String(row[2]) : "",
-                            opt3: row[3] ? String(row[3]) : "",
-                            opt4: row[4] ? String(row[4]) : "",
-                            correctAnswer: parseInt(row[5]) || 1,
-                            grade: parseInt(row[6]) || 1
+                        // تخطي الصفوف الفارغة أو التي لا تحتوي على نص سؤال (العمود الثاني)
+                        if (!row || row.length === 0 || !row[1]) continue;
+        
+                        // اسم الكويز من العمود الأول، وإذا ترك فارغاً يستخدم الاسم المكتوب في الشاشة
+                        const quizName = row[0] ? String(row[0]).trim() : defaultTitle;
+                        if (!quizName) {
+                            throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
+                        }
+        
+                        if (!groupedQuizzes[quizName]) {
+                            groupedQuizzes[quizName] = [];
+                        }
+        
+                        groupedQuizzes[quizName].push({
+                            question: String(row[1]).trim(),
+                            opt1: row[2] ? String(row[2]).trim() : "",
+                            opt2: row[3] ? String(row[3]).trim() : "",
+                            opt3: row[4] ? String(row[4]).trim() : "",
+                            opt4: row[5] ? String(row[5]).trim() : "",
+                            correctAnswer: parseInt(row[6]) || 1,
+                            grade: parseInt(row[7]) || 1
                         });
                     }
-
-                    if (questions.length === 0) throw new Error("لم يتم العثور على أسئلة صالحة.");
-
-                    const payload = { quizTitle: title, courseName: course, doctorName: currentDoctor.name, questions: questions };
-
-                    btn.innerText = 'جاري الرفع للسيرفر...';
-                    apiCall('submitQuizUpload', { payload: payload }).then(res => {
-                        btn.disabled = false; btn.innerText = '🚀 رفع من الإكسيل';
-                        if (res.success) {
-                            alertDiv.className = 'alert alert-success mt-3 d-block';
-                            alertDiv.innerText = `✅ ${res.message}`;
-                            document.getElementById('excelQuizCourse').value = '';
-                            document.getElementById('excelQuizTitle').value = '';
-                            fileInput.value = '';
-                            document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
-                        } else {
-                            alertDiv.className = 'alert alert-danger mt-3 d-block';
-                            alertDiv.innerText = `❌ حدث خطأ: ${res.message}`;
+        
+                    const quizNames = Object.keys(groupedQuizzes);
+                    if (quizNames.length === 0) {
+                        throw new Error("لم يتم العثور على أسئلة صالحة في الملف.");
+                    }
+        
+                    // رفع كل كويز مستقل إلى السيرفر
+                    let uploadedCount = 0;
+                    alertDiv.className = 'alert alert-info mt-3 d-block';
+        
+                    for (const qTitle of quizNames) {
+                        uploadedCount++;
+                        btn.innerText = `جاري رفع (${uploadedCount}/${quizNames.length})...`;
+                        alertDiv.innerText = `⏳ جاري رفع: "${qTitle}" (${uploadedCount} من ${quizNames.length})...`;
+        
+                        const payload = {
+                            quizTitle: qTitle,
+                            courseName: course,
+                            doctorName: currentDoctor.name,
+                            quizType: 'training',
+                            questions: groupedQuizzes[qTitle]
+                        };
+        
+                        const res = await apiCall('submitQuizUpload', { payload: payload });
+                        if (!res.success) {
+                            throw new Error(`فشل رفع "${qTitle}": ${res.message}`);
                         }
-                    });
-
+                    }
+        
+                    btn.disabled = false;
+                    btn.innerText = '🚀 رفع من الإكسيل';
+                    alertDiv.className = 'alert alert-success mt-3 d-block';
+                    alertDiv.innerText = `✅ تم رفع جميع الكويزات بنجاح! (الإجمالي: ${uploadedCount} كويز)`;
+        
+                    document.getElementById('excelQuizCourse').value = '';
+                    document.getElementById('excelQuizTitle').value = '';
+                    fileInput.value = '';
+                    document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
+        
                 } catch (error) {
-                    btn.disabled = false; btn.innerText = '🚀 رفع من الإكسيل';
+                    btn.disabled = false;
+                    btn.innerText = '🚀 رفع من الإكسيل';
                     alertDiv.className = 'alert alert-danger mt-3 d-block';
-                    alertDiv.innerText = '❌ فشل قراءة الملف: ' + error.message;
+                    alertDiv.innerText = '❌ ' + error.message;
                 }
             };
+        
             reader.onerror = function() {
-                btn.disabled = false; btn.innerText = '🚀 رفع من الإكسيل';
+                btn.disabled = false;
+                btn.innerText = '🚀 رفع من الإكسيل';
                 alertDiv.className = 'alert alert-danger mt-3 d-block';
                 alertDiv.innerText = '❌ حدث خطأ أثناء قراءة الملف.';
             };
+        
             reader.readAsArrayBuffer(file);
         }
 
