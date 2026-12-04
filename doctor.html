@@ -721,7 +721,7 @@
         async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
-            const defaultTitle = document.getElementById('excelQuizTitle').value.trim();
+          //  const defaultTitle = document.getElementById('excelQuizTitle').value.trim();
             const alertDiv = document.getElementById('excelAlert');
             const btn = document.getElementById('uploadExcelBtn');
         
@@ -764,11 +764,10 @@
                         if (!row || row.length === 0 || !row[1]) continue;
         
                         // اسم الكويز من العمود الأول، وإذا ترك فارغاً يستخدم الاسم المكتوب في الشاشة
-                        const quizName = row[0] ? String(row[0]).trim() : defaultTitle;
+                        const quizName = row[0] ? String(row[0]).trim() : '';
                         if (!quizName) {
                             throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
                         }
-        
                         if (!groupedQuizzes[quizName]) {
                             groupedQuizzes[quizName] = [];
                         }
@@ -818,7 +817,7 @@
                     alertDiv.innerText = `✅ تم رفع جميع الكويزات بنجاح! (الإجمالي: ${uploadedCount} كويز)`;
         
                     document.getElementById('excelQuizCourse').value = '';
-                    document.getElementById('excelQuizTitle').value = '';
+                 //   document.getElementById('excelQuizTitle').value = '';
                     fileInput.value = '';
                     document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
         
