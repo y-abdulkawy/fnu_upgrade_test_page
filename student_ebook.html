@@ -271,6 +271,8 @@
                         <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm">
                             <button class="btn btn-outline-secondary fw-bold" onclick="backToQuizzesCatalog()">⬅️ العودة للكويزات</button>
                             <h5 class="fw-bold text-success mb-0" id="activeQuizTitleHeader"></h5>
+                            <!-- 👇 جديد: العداد التنازلي -->
+                            <span id="countdownDisplay" class="badge bg-warning text-dark fs-6 d-none">⏱️ 00:00</span>
                         </div>
 
                         <div class="quiz-layout">
@@ -423,7 +425,35 @@
             </div>
         </div>
     </div>
-
+    <!-- Modal: سجل محاولات التدريب -->
+    <div class="modal fade" id="trainingHistoryModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title fw-bold">📜 سجل محاولات التدريب</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h6 id="trainingHistoryTitle" class="fw-bold text-primary mb-3"></h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover text-center align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>التاريخ</th>
+                                    <th>الدرجة</th>
+                                    <th>النسبة</th>
+                                    <th>الوقت المستغرق</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trainingHistoryBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="trainingHistorySummary" class="alert alert-info mt-3 mb-0"></div>
+                </div>
+            </div>
+        </div>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const API_URL = 'https://fnuebook.yma00.workers.dev'; 
@@ -785,79 +815,48 @@
         }
 
         // ---------------- الكويزات ----------------
-   
-        function loadStudentQuizzes() {
-            const catalog = document.getElementById('quizzesCatalogContainer');
-            const contentArea = document.getElementById('quizContentArea');
-            const noQuizzesMsg = document.getElementById('noQuizzesMsg');
-            const dropdown = document.getElementById('courseSelectDropdown');
-            
-            catalog.classList.remove('d-none');
-            contentArea.classList.add('d-none');
-            noQuizzesMsg.classList.add('d-none');
-            dropdown.innerHTML = '<option value="">-- جاري التحميل --</option>';
-            document.getElementById('courseQuizzesList').innerHTML = '';
-
-            apiCall('fetchQuizzesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
+       function loadStudentQuizzes() {
+        const catalog = document.getElementById('quizzesCatalogContainer');
+        const contentArea = document.getElementById('quizContentArea');
+        const noQuizzesMsg = document.getElementById('noQuizzesMsg');
+        const dropdown = document.getElementById('courseSelectDropdown');
+        
+        catalog.classList.remove('d-none');
+        contentArea.classList.add('d-none');
+        noQuizzesMsg.classList.add('d-none');
+        dropdown.innerHTML = '<option value="">-- جاري التحميل --</option>';
+        document.getElementById('courseQuizzesList').innerHTML = '';
+    
+        apiCall('fetchQuizzesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
                 if (!res.success || res.quizzes.length === 0) { 
                     dropdown.innerHTML = '<option value="">لا توجد كويزات</option>';
+                    noQuizzesMsg.classList.remove('d-none');
                     return; 
                 }
-
+        
                 window.LOADED_QUIZZES = res.quizzes; 
                 quizState = {}; 
                 
-                // تجميع أسماء المقررات الفريدة
                 const uniqueCourses = new Set();
                 res.quizzes.forEach((quiz, idx) => {
+                    // flags موجودة أصلاً في الكود بتاعك
                     quizState[idx] = { current: 0, answers: {}, flags: {} };
                     uniqueCourses.add(quiz.courseName);
                 });
-
-                // ملء القائمة المنسدلة
+        
                 dropdown.innerHTML = '<option value="">-- اختر المقرر --</option>';
                 Array.from(uniqueCourses).forEach(courseName => {
                     dropdown.innerHTML += `<option value="${courseName}">${courseName}</option>`;
                 });
-
-                // لو فيه مقرر واحد بس، نختاره أوتوماتيك
+        
                 if (uniqueCourses.size === 1) {
                     dropdown.value = Array.from(uniqueCourses)[0];
                     filterQuizzesByCourse();
                 }
             });
         }
-
         // دالة عرض الكويزات بناءً على المقرر المختار
-        function filterQuizzesByCourse() {
-            const selectedCourse = document.getElementById('courseSelectDropdown').value;
-            const listContainer = document.getElementById('courseQuizzesList');
-            
-            if (!selectedCourse) {
-                listContainer.innerHTML = '';
-                return;
-            }
-
-            let html = '';
-            window.LOADED_QUIZZES.forEach((quiz, idx) => {
-                if (quiz.courseName === selectedCourse) {
-                    html += `
-                        <div class="col-md-6 col-lg-4">
-                            <div class="card shadow-sm border-0 h-100 border-top border-4 border-success">
-                                <div class="card-body d-flex flex-column text-center">
-                                    <h5 class="fw-bold text-success mb-2">📝 ${quiz.quizTitle}</h5>
-                                    <p class="text-muted small mb-3">د. ${quiz.doctorName} <br> عدد الأسئلة: ${quiz.questions.length}</p>
-                                    <button class="btn btn-primary w-100 fw-bold mt-auto" onclick="selectQuiz(${idx})">دخول الكويز 🚀</button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-
-            listContainer.innerHTML = html || '<div class="col-12 text-center text-muted">لا توجد كويزات لهذا المقرر.</div>';
-        }
-
+ 
         // دالة الدخول للكويز
         function selectQuiz(quizIndex) {
             currentQuizIndex = quizIndex;
@@ -872,25 +871,284 @@
             // رسم الكويز
             renderQuizView();
         }
-
-        // دالة العودة للكتالوج (القائمة المنسدلة)
-        function backToQuizzesCatalog() {
-            document.getElementById('quizzesCatalogContainer').classList.remove('d-none');
-            document.getElementById('quizContentArea').classList.add('d-none');
-            
-            // تحديث القائمة عشان لو الطالب رجع بعد ما خلص كويز
-            filterQuizzesByCourse();
+                
+        function filterQuizzesByCourse() {
+            const courseName = document.getElementById('courseSelectDropdown').value;
+            const container = document.getElementById('courseQuizzesList');
+            const noMsg = document.getElementById('noQuizzesMsg');
+        
+            if (!courseName) {
+                container.innerHTML = '';
+                noMsg.classList.add('d-none');
+                return;
+            }
+        
+            // جلب الكويزات الخاصة بالمقرر
+            const quizzes = window.LOADED_QUIZZES
+                .map((q, idx) => ({ ...q, _globalIdx: idx }))
+                .filter(q => q.courseName === courseName);
+        
+            if (quizzes.length === 0) {
+                container.innerHTML = '';
+                noMsg.classList.remove('d-none');
+                return;
+            }
+            noMsg.classList.add('d-none');
+        
+            container.innerHTML = quizzes.map(q => renderQuizCard(q)).join('');
+        }
+                
+        let currentQuizTimer = null;
+        let currentQuizStartTime = null;
+        
+        function startQuiz(globalIdx) {
+            const quiz = window.LOADED_QUIZZES[globalIdx];
+            if (!quiz) return;
+        
+            // التحقق من الإتاحة (حماية إضافية)
+            const code = quiz.availability?.code;
+            if (code === 'already_attempted') return alert('⚠️ لقد سلّمت هذا الكويز مسبقاً.');
+            if (code === 'not_started')   return alert('⏳ الكويز لم يبدأ بعد.');
+            if (code === 'expired')       return alert('⌛ انتهى وقت الكويز.');
+        
+            currentQuizIndex = globalIdx;
+            quizState[globalIdx] = quizState[globalIdx] || { current: 0, answers: {}, flags: {} };
+            currentQuizStartTime = Date.now();
+        
+            // شغل العداد لو اسنمنت محدد بمدة
+            if (quiz.quizType === 'assignment' && quiz.durationMinutes > 0) {
+                startCountdown(quiz.durationMinutes * 60);
+            } else {
+                stopCountdown();
+            }
+        
+            // عرض واجهة الكويز (نفس منطق الكود الحالي)
+            document.getElementById('quizzesCatalogContainer').classList.add('d-none');
+            document.getElementById('quizContentArea').classList.remove('d-none');
+            document.getElementById('activeQuizTitleHeader').innerText = quiz.quizTitle;
+        
+            // استخدم الدوال الموجودة عندك لعرض الشبكة والأسئلة
+            if (typeof renderQuizGrid === 'function')      renderQuizGrid(globalIdx);
+            if (typeof renderQuizQuestions === 'function') renderQuizQuestions(globalIdx);
+            if (typeof updateQuizUI === 'function')        updateQuizUI(globalIdx);
+        }
+        
+        // ======== العداد التنازلي ========
+        function startCountdown(totalSeconds) {
+            stopCountdown();
+            const display = document.getElementById('countdownDisplay');
+            if (!display) return;
+            display.classList.remove('d-none');
+        
+            let remaining = totalSeconds;
+            const render = () => {
+                const m = Math.floor(remaining / 60);
+                const s = remaining % 60;
+                display.innerText = `⏱️ ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                display.className = remaining < 60
+                    ? 'badge bg-danger fs-6'
+                    : 'badge bg-warning text-dark fs-6';
+            };
+            render();
+        
+            currentQuizTimer = setInterval(() => {
+                remaining--;
+                render();
+                if (remaining <= 0) {
+                    stopCountdown();
+                    alert('⏱️ انتهى وقت الكويز! سيتم تسليم إجاباتك تلقائياً.');
+                    autoSubmitCurrentQuiz();
+                }
+            }, 1000);
+        }
+        
+        function stopCountdown() {
+            if (currentQuizTimer) clearInterval(currentQuizTimer);
+            currentQuizTimer = null;
+            const display = document.getElementById('countdownDisplay');
+            if (display) display.classList.add('d-none');
+        }
+        
+        function autoSubmitCurrentQuiz() {
+            if (currentQuizIndex < 0) return;
+            submitQuizWizard(currentQuizIndex, true); // true = auto (بدون تأكيد)
+        }
+        function submitQuizWizard(globalIdx, isAuto = false) {
+            const quiz  = window.LOADED_QUIZZES[globalIdx];
+            const state = quizState[globalIdx];
+            const totalQuestions = quiz.questions.length;
+        
+            // تأكيد التسليم (إلا لو auto)
+            if (!isAuto) {
+                const unanswered = totalQuestions - Object.keys(state.answers).length;
+                const msg = unanswered > 0
+                    ? `⚠️ لم تجب على ${unanswered} سؤال. هل تريد التسليم؟`
+                    : `هل أنت متأكد من تسليم الكويز؟`;
+                if (!confirm(msg)) return;
+            }
+        
+            // حساب الدرجات
+            let earned = 0, total = 0;
+            quiz.questions.forEach((q, i) => {
+                total += q.grade;
+                if (state.answers[i] !== undefined && parseInt(state.answers[i]) === q.correctAnswer) {
+                    earned += q.grade;
+                }
+            });
+            const percentage = total > 0 ? (earned / total) * 100 : 0;
+            const timeTaken  = currentQuizStartTime
+                ? Math.floor((Date.now() - currentQuizStartTime) / 1000)
+                : 0;
+        
+            const payload = {
+                studentName: currentUser.user.fullName,
+                nationalId:  currentUser.user.nationalId,
+                courseName:  quiz.courseName,
+                doctorName:  quiz.doctorName,
+                quizTitle:   quiz.quizTitle,
+                earnedGrades: earned,
+                totalGrades:  total,
+                percentage:   percentage.toFixed(1),
+                answers:      state.answers,
+                timeTakenSeconds: timeTaken
+            };
+        
+            const btn = document.querySelector(`#quiz_card_${globalIdx} .submit-quiz-btn`);
+            if (btn) { btn.disabled = true; btn.innerText = 'جاري التسليم...'; }
+        
+            apiCall('saveQuizAttempt', { payload }).then(res => {
+                if (!res.success) {
+                    alert('❌ ' + res.message);
+                    if (btn) { btn.disabled = false; btn.innerText = '🚀 تسليم الكويز'; }
+                    return;
+                }
+                stopCountdown();
+        
+                const typeLabel = quiz.quizType === 'training' ? 'محاولة التدريب' : 'الاسنمنت';
+                alert(
+                    `✅ تم حفظ ${typeLabel}!\n\n` +
+                    `النتيجة: ${earned} / ${total} (${percentage.toFixed(1)}%)\n` +
+                    (quiz.quizType === 'training' ? `المحاولة رقم: ${res.attemptNumber}` : '')
+                );
+        
+                backToQuizzesCatalog();
+                // إعادة تحميل لتحديث الحالة (محاولات التدريب + حالة الاسنمنت)
+                loadStudentQuizzes();
+            });
         }
 
-
-
-
-
-
-
-
-
         
+        
+        function renderQuizCard(q) {
+            const isTraining = q.quizType === 'training';
+            const badge = isTraining
+                ? '<span class="badge bg-info text-dark">🎯 تدريب</span>'
+                : '<span class="badge bg-danger">📋 اسنمنت</span>';
+        
+            const bestBadge = (isTraining && q.bestPercentage)
+                ? `<span class="badge bg-success">أفضل نتيجة: ${q.bestPercentage}</span>`
+                : '';
+        
+            // زر الأكشن حسب الحالة
+            let actionBtn = '';
+            const code = q.availability?.code || 'available';
+            if (code === 'available' || code === 'training') {
+                const label = isTraining ? '🚀 ابدأ التدريب' : '🚀 ابدأ الاسنمنت';
+                actionBtn = `<button class="btn btn-success w-100 fw-bold" onclick="startQuiz(${q._globalIdx})">${label}</button>`;
+            } else if (code === 'already_attempted') {
+                actionBtn = `<button class="btn btn-secondary w-100 fw-bold" disabled>✅ تم التسليم</button>`;
+            } else if (code === 'not_started') {
+                actionBtn = `<button class="btn btn-outline-warning w-100 fw-bold" disabled>${q.availability.text}</button>`;
+            } else if (code === 'expired') {
+                actionBtn = `<button class="btn btn-outline-secondary w-100 fw-bold" disabled>${q.availability.text}</button>`;
+            } else {
+                actionBtn = `<button class="btn btn-outline-secondary w-100 fw-bold" disabled>${q.availability?.text || 'غير متاح'}</button>`;
+            }
+        
+            // زر السجل (للتدريب اللي فيه محاولات)
+            const historyBtn = (isTraining && q.attemptsCount > 0)
+                ? `<button class="btn btn-outline-info w-100 mt-2 fw-bold" onclick="showTrainingHistory('${escapeJs(q.courseName)}', '${escapeJs(q.quizTitle)}')">
+                        📜 سجل المحاولات (${q.attemptsCount})
+                   </button>`
+                : '';
+        
+            return `
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                ${badge}
+                                ${bestBadge}
+                            </div>
+                            <h5 class="fw-bold text-primary mt-2">${q.quizTitle}</h5>
+                            <p class="text-muted mb-2 small">${q.courseName} — د. ${q.doctorName}</p>
+                            <p class="small text-secondary mb-3">${q.availability?.text || ''}</p>
+                            ${actionBtn}
+                            ${historyBtn}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // helper لتنظيف النصوص قبل حقنها في onclick
+        function escapeJs(s) {
+            return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+        // دالة العودة للكتالوج (القائمة المنسدلة)
+        function backToQuizzesCatalog() {
+            stopCountdown();
+            currentQuizIndex = -1;
+            currentQuizStartTime = null;
+        
+            document.getElementById('quizContentArea').classList.add('d-none');
+            document.getElementById('quizzesCatalogContainer').classList.remove('d-none');
+        }
+        function showTrainingHistory(courseName, quizTitle) {
+            apiCall('getStudentQuizHistory', {
+                nationalId: currentUser.user.nationalId,
+                quizTitle:  quizTitle,
+                courseName: courseName
+            }).then(res => {
+                if (!res.success || !res.attempts || res.attempts.length === 0) {
+                    return alert('لا توجد محاولات سابقة.');
+                }
+        
+                document.getElementById('trainingHistoryTitle').innerText =
+                    `${quizTitle} — ${courseName}`;
+        
+                const tbody = document.getElementById('trainingHistoryBody');
+                tbody.innerHTML = res.attempts.map(a => {
+                    const secs = parseInt(a.timeTakenSeconds, 10) || 0;
+                    const m = Math.floor(secs / 60);
+                    const s = secs % 60;
+                    const cls = parseFloat(a.percentage) >= 50 ? 'bg-success' : 'bg-danger';
+                    return `
+                        <tr>
+                            <td><span class="badge bg-secondary">${a.attemptNumber}</span></td>
+                            <td><small>${a.timestamp}</small></td>
+                            <td><b>${a.earned} / ${a.total}</b></td>
+                            <td><span class="badge ${cls}">${a.percentage}</span></td>
+                            <td>${m}د ${s}ث</td>
+                        </tr>
+                    `;
+                }).join('');
+        
+                const percentages = res.attempts.map(a => parseFloat(a.percentage) || 0);
+                const best = Math.max(...percentages).toFixed(1);
+                const avg  = (percentages.reduce((s, v) => s + v, 0) / percentages.length).toFixed(1);
+        
+                document.getElementById('trainingHistorySummary').innerHTML = `
+                    <b>📊 ملخص:</b>
+                    عدد المحاولات: <b>${res.attempts.length}</b> —
+                    أفضل نتيجة: <b class="text-success">${best}%</b> —
+                    متوسط النتائج: <b>${avg}%</b>
+                `;
+        
+                new bootstrap.Modal(document.getElementById('trainingHistoryModal')).show();
+            });
+        }
+       
         function renderQuizView() {
             const quiz = window.LOADED_QUIZZES[currentQuizIndex];
             const state = quizState[currentQuizIndex];
