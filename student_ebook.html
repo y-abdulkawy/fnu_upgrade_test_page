@@ -1199,8 +1199,7 @@
                     </div>
                     <div>
                         <button type="button" class="btn btn-primary fw-bold" id="next_btn" onclick="nextQuestion()" style="visibility: ${state.current === quiz.questions.length - 1 ? 'hidden' : 'visible'}">Next ➡️</button>
-                        <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(this)">🚀 Submit</button>
-                    </div>
+                        <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(currentQuizIndex, false)">🚀 Submit</button>                    </div>
                 </div>
             `;
         }
@@ -1275,64 +1274,6 @@
         function jumpToQuestion(questionIndex) { 
             quizState[currentQuizIndex].current = questionIndex; 
             renderQuizView(); 
-        }
-
-        function submitQuizWizard(btn) {
-            const quiz = window.LOADED_QUIZZES[currentQuizIndex]; 
-            const state = quizState[currentQuizIndex]; 
-            const totalQuestions = quiz.questions.length;
-            let answeredCount = Object.keys(state.answers).length; 
-            let unansweredCount = totalQuestions - answeredCount;
-            
-            if (unansweredCount > 0) { 
-                if (!confirm(`⚠️ تنبيه: لم تجب على ${unansweredCount} سؤال.\nهل أنت متأكد من التسليم؟`)) return; 
-            } else { 
-                if (!confirm(`هل أنت متأكد من تسليم الكويز؟`)) return; 
-            }
-
-            let correctCount = 0, totalGrades = 0, earnedGrades = 0;
-            quiz.questions.forEach((q, idx) => { 
-                totalGrades += q.grade; 
-                if (state.answers[idx] !== undefined && parseInt(state.answers[idx]) === q.correctAnswer) { 
-                    correctCount++; 
-                    earnedGrades += q.grade; 
-                } 
-            });
-            
-            const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
-            btn.disabled = true; btn.innerText = 'جاري التسليم...';
-            
-            apiCall('saveQuizResult', { 
-                payload: { 
-                    studentName: currentUser.user.fullName, nationalId: currentUser.user.nationalId, 
-                    courseName: quiz.courseName, doctorName: quiz.doctorName, quizTitle: quiz.quizTitle, 
-                    earnedGrades: earnedGrades, totalGrades: totalGrades, percentage: percentage.toFixed(1),
-                    answers: state.answers // 👈 ضيف السطر ده عشان يبعت الإجابات
-
-                } 
-            }).then(res => {
-                const mainArea = document.getElementById('quizMainArea');
-                const resultHtml = `
-                    <div class="alert alert-success mt-4 text-center border-success shadow-sm">
-                        <h4 class="fw-bold mb-2">🎉 تم تسليم الكويز بنجاح!</h4>
-                        <h5 class="mb-3">الدرجة: <span class="badge bg-success fs-4">${earnedGrades} / ${totalGrades}</span> (${percentage.toFixed(1)}%)</h5>
-                        <p class="text-muted mb-3">عدد الإجابات الصحيحة: ${correctCount} من أصل ${totalQuestions}</p>
-                        <button type="button" class="btn btn-primary fw-bold px-4" onclick="printQuizResult()">🖨️ طباعة النتيجة</button>
-                    </div>
-                `;
-                
-                let hiddenDiv = document.getElementById(`quiz_submitted_${currentQuizIndex}`);
-                if(!hiddenDiv) {
-                    hiddenDiv = document.createElement('div');
-                    hiddenDiv.id = `quiz_submitted_${currentQuizIndex}`;
-                    hiddenDiv.style.display = 'none';
-                    document.body.appendChild(hiddenDiv);
-                }
-                hiddenDiv.innerHTML = resultHtml;
-
-                mainArea.innerHTML = resultHtml;
-                mainArea.querySelectorAll('input, button').forEach(el => el.disabled = true);
-            });
         }
 
         function printQuizResult() {
