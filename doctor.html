@@ -808,16 +808,27 @@
         
             return str;
         } 
+
+        function getExcelMaxAttemptsValue() {
+            const el = document.getElementById('excelMaxAttempts');
+            if (!el) return 1;
+            const raw = String(el.value ?? '').trim();
+            if (raw === '') return 1;
+            const parsed = parseInt(raw, 10);
+            return (!isNaN(parsed) && parsed >= 0) ? parsed : 1;
+        }
+
         async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
             const alertDiv = document.getElementById('excelAlert');
             const btn = document.getElementById('uploadExcelBtn');
-        
+            const maxAttempts = getExcelMaxAttemptsValue();
+
             const checkboxes = document.querySelectorAll('.excel-lvl-chk:checked');
             let selectedLevels = [];
             checkboxes.forEach(cb => selectedLevels.push(cb.value));
-        
+
             if (!course || selectedLevels.length === 0) {
                 alertDiv.className = 'alert alert-warning mt-3 d-block';
                 alertDiv.innerText = '⚠️ يرجى اختيار المقرر والمستوى أولاً.';
@@ -828,102 +839,105 @@
                 alertDiv.innerText = '⚠️ يرجى اختيار ملف الإكسيل.';
                 return;
             }
-        
+
             const file = fileInput.files[0];
             const reader = new FileReader();
             btn.disabled = true;
             btn.innerText = 'جاري القراءة...';
             alertDiv.className = 'd-none';
-        
+
             reader.onload = async function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array' });
                     const worksheet = workbook.Sheets[workbook.SheetNames[0]];
                     const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-        
+
                     if (rows.length < 2) throw new Error("الملف فارغ أو لا يحتوي على أسئلة.");
-        
+
                     const groupedQuizzes = {};
-        
+
                     for (let i = 1; i < rows.length; i++) {
                         const row = rows[i];
                         // تخطي الصفوف الفارغة أو التي لا تحتوي على نص سؤال (العمود F / رقم 5)
                         if (!row || row.length === 0 || !row[5]) continue;
-        
+
                         const quizName = row[0] ? String(row[0]).trim() : '';
                         if (!quizName) {
                             throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
                         }
-        
+
                         // قراءة النوع وتوحيده (يدعم العربي والإنجليزي)
                         const rawType = row[1] ? String(row[1]).trim().toLowerCase() : 'training';
-                        const quizType = (rawType === 'assignment' || rawType === 'اسنمنت' || rawType === 'أسايمنت') 
-                            ? 'assignment' 
+                        const quizType = (rawType === 'assignment' || rawType === 'اسنمنت' || rawType === 'أسايمنت')
+                            ? 'assignment'
                             : 'training';
-        
+
                         // إنشاء بيانات الكويز من أول صف يظهر فيه اسمه
                         if (!groupedQuizzes[quizName]) {
                             const startDate = formatExcelDateTime(row[2]);
                             const endDate = formatExcelDateTime(row[3]);
                             const durationMinutes = parseInt(row[4], 10) || 0;
-                        
+
                             if (quizType === 'assignment' && (!startDate || !endDate)) {
                                 throw new Error(`الاسنمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
                             }
-                            // ... باقي الكود كما هو بدون تغيير
-        
+
                             groupedQuizzes[quizName] = {
                                 quizTitle: quizName,
                                 courseName: course,
+                                levels: selectedLevels,
                                 doctorName: currentDoctor.name,
                                 quizType: quizType,
+                                maxAttempts: maxAttempts,
                                 startDate: quizType === 'assignment' ? startDate : '',
                                 endDate: quizType === 'assignment' ? endDate : '',
                                 durationMinutes: quizType === 'assignment' ? durationMinutes : 0,
                                 questions: []
                             };
                         }
-        
+
                         groupedQuizzes[quizName].questions.push({
                             question: String(row[5]).trim(),
                             opt1: row[6] ? String(row[6]).trim() : "",
                             opt2: row[7] ? String(row[7]).trim() : "",
                             opt3: row[8] ? String(row[8]).trim() : "",
                             opt4: row[9] ? String(row[9]).trim() : "",
-                            correctAnswer: parseInt(row[10]) || 1,
-                            grade: parseInt(row[11]) || 1
+                            correctAnswer: parseInt(row[10], 10) || 1,
+                            grade: parseInt(row[11], 10) || 1
                         });
                     }
-        
+
                     const quizNames = Object.keys(groupedQuizzes);
                     if (quizNames.length === 0) {
                         throw new Error("لم يتم العثور على أسئلة صالحة في الملف.");
                     }
-        
+
                     let uploadedCount = 0;
                     alertDiv.className = 'alert alert-info mt-3 d-block';
-        
+
                     for (const qTitle of quizNames) {
                         uploadedCount++;
                         btn.innerText = `جاري رفع (${uploadedCount}/${quizNames.length})...`;
                         alertDiv.innerText = `⏳ جاري رفع: "${qTitle}" (${uploadedCount} من ${quizNames.length})...`;
-        
+
                         const res = await apiCall('submitQuizUpload', { payload: groupedQuizzes[qTitle] });
                         if (!res.success) {
                             throw new Error(`فشل رفع "${qTitle}": ${res.message}`);
                         }
                     }
-        
+
                     btn.disabled = false;
                     btn.innerText = '🚀 رفع من الإكسيل';
                     alertDiv.className = 'alert alert-success mt-3 d-block';
                     alertDiv.innerText = `✅ تم رفع جميع الكويزات بنجاح! (الإجمالي: ${uploadedCount} كويز)`;
-        
+
                     document.getElementById('excelQuizCourse').value = '';
                     fileInput.value = '';
+                    const maxAttemptsEl = document.getElementById('excelMaxAttempts');
+                    if (maxAttemptsEl) maxAttemptsEl.value = '1';
                     document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
-        
+
                 } catch (error) {
                     btn.disabled = false;
                     btn.innerText = '🚀 رفع من الإكسيل';
@@ -931,17 +945,16 @@
                     alertDiv.innerText = '❌ ' + error.message;
                 }
             };
-        
+
             reader.onerror = function() {
                 btn.disabled = false;
                 btn.innerText = '🚀 رفع من الإكسيل';
                 alertDiv.className = 'alert alert-danger mt-3 d-block';
                 alertDiv.innerText = '❌ حدث خطأ أثناء قراءة الملف.';
             };
-        
+
             reader.readAsArrayBuffer(file);
         }
-        
         function loadMyUploads() {
             const container = document.getElementById('myFilesContainer');
             container.innerHTML = '<div class="text-center text-muted p-3">جاري التحميل...</div>';
@@ -1361,6 +1374,7 @@
                 }
             });
         }
+
     </script>
 </body>
 </html>
