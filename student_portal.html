@@ -89,6 +89,31 @@
             }
             btn.classList.add('active');
         }
+        // تجهيز بيانات التقرير للطباعة
+        const reportData = {
+            studentName: currentUser.fullName,
+            nationalId: currentUser.nationalId,
+            courseName: quiz.courseName,
+            doctorName: quiz.doctorName,
+            quizTitle: quiz.quizTitle,
+            earnedGrades: earnedGrades,
+            totalGrades: totalGrades,
+            percentage: percentage.toFixed(1),
+            correctCount: correctCount,
+            totalQuestions: totalQuestions,
+            attemptText: maxAtt > 0 ? `${attemptNum} من ${maxAtt}` : `${attemptNum}`
+        };
+        
+        // إظهار زر طباعة النتيجة كـ PDF داخل البطاقة
+        if (card) {
+            card.style.opacity = '1'; // إبقاء البطاقة واضحة لزر الطباعة
+            const printBtn = document.createElement('button');
+            printBtn.type = 'button';
+            printBtn.innerHTML = '🖨️ حفظ / طباعة النتيجة (PDF)';
+            printBtn.style.cssText = 'margin-top:15px; padding:12px 20px; background:#16a34a; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; width:100%;';
+            printBtn.onclick = () => printQuizResultPDF(reportData);
+            card.appendChild(printBtn);
+        }
     </script>
 
 </body>
