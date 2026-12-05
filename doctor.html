@@ -709,7 +709,7 @@
         function downloadQuizTemplate() {
             const data = [
                 [
-                    "اسم الكويز", 
+                    "عنوان الكويز", 
                     "النوع (training / assignment)", 
                     "وقت البداية (YYYY-MM-DD HH:MM)", 
                     "وقت النهاية (YYYY-MM-DD HH:MM)", 
@@ -852,6 +852,7 @@
                             if (quizType === 'assignment' && (!startDate || !endDate)) {
                                 throw new Error(`الاسنمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
                             }
+                            // ... باقي الكود كما هو بدون تغيير
         
                             groupedQuizzes[quizName] = {
                                 quizTitle: quizName,
