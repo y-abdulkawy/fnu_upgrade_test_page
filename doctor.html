@@ -10,31 +10,31 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-     
+
     <style>
         body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, sans-serif; }
         .login-card { max-width: 400px; margin: 100px auto; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); background: #fff; }
         .header-box { background: linear-gradient(135deg, #198754, #146c43); color: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; }
         .table-container { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        
+
         /* تنسيقات التابات الرئيسية */
         .nav-tabs .nav-link { font-weight: bold; color: #555; border: none; border-bottom: 3px solid transparent; font-size: 1.1rem; }
         .nav-tabs .nav-link.active { color: #198754; border-bottom: 3px solid #198754; background: transparent; }
         .nav-tabs .nav-link:hover { border-bottom: 3px solid #86b7fe; }
-        
+
         /* تنسيقات التابات الفرعية (الكويزات) */
         .nav-pills .nav-link { font-weight: bold; color: #555; border-radius: 8px; }
         .nav-pills .nav-link.active { background-color: #198754; color: white; }
-        
+
         .home-btn { position: fixed; top: 15px; right: 15px; z-index: 9999; background-color: #6c757d; color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; }
         .home-btn:hover { background-color: #5a6268; color: white; }
-        
+
         .question-item { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
-        
+
         /* تنسيق مربع المستويات */
         .levels-box { max-height: 120px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px; background: #f8f9fa; }
-            
-                /* توضيح أزرار الراديو (الدوائر) وخلفيتها */
+
+        /* توضيح أزرار الراديو (الدوائر) وخلفيتها */
         .quiz-type-option {
             background-color: #eef2f7;
             border: 1.5px solid #cbd5e1;
@@ -43,12 +43,12 @@
             transition: all 0.2s ease;
             cursor: pointer;
         }
-        
+
         .quiz-type-option:hover {
             background-color: #e2e8f0;
             border-color: #0d6efd;
         }
-        
+
         .quiz-type-option input[type="radio"] {
             width: 19px;
             height: 19px;
@@ -57,12 +57,12 @@
             border: 2px solid #495057 !important;
             background-color: #ffffff !important;
         }
-        
+
         .quiz-type-option input[type="radio"]:checked {
             border-color: #0d6efd !important;
             background-color: #0d6efd !important;
         }
-        
+
         /* تمييز البطاقة المختارة بالكامل */
         .quiz-type-option:has(input[type="radio"]:checked) {
             background-color: #dbeafe;
@@ -93,7 +93,7 @@
 
     <!-- لوحة تحكم الدكتور -->
     <div id="dashboardScreen" class="container mt-4 d-none" style="max-width: 1100px;">
-        
+
         <div class="header-box d-flex justify-content-between align-items-center">
             <div>
                 <h3 class="fw-bold mb-0">👨‍🏫 لوحة تحكم الدكتور</h3>
@@ -118,7 +118,7 @@
         </ul>
 
         <div class="tab-content" id="docTabsContent">
-            
+
             <!-- 1. تاب رفع المحاضرات -->
             <div class="tab-pane fade show active" id="upload-pane" role="tabpanel">
                 <div class="table-container">
@@ -137,13 +137,13 @@
                                     <span class="text-muted small">اختر المقرر أولاً...</span>
                                 </div>
                             </div>
-        
+
                             <div class="col-12 mt-4">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <label class="form-label fw-bold m-0 text-primary">الملفات المرفقة:</label>
                                     <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="addFileRow()">➕ إضافة ملف آخر</button>
                                 </div>
-                                
+
                                 <div id="filesContainer">
                                     <div class="row g-2 mb-2 file-row align-items-center">
                                         <div class="col-md-4">
@@ -171,20 +171,19 @@
             <!-- 2. تاب رفع الكويزات -->
             <div class="tab-pane fade" id="quiz-pane" role="tabpanel">
                 <div class="table-container">
-                    
+
                     <ul class="nav nav-pills mb-4 border-bottom pb-3" id="quizMethods" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-bold" id="manual-tab" data-bs-toggle="pill" data-bs-target="#manual-quiz" type="button" role="tab">✍️ إضافة أسئلة يدوياً</button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-bold " id="excel-tab" data-bs-toggle="pill" data-bs-target="#excel-quiz" type="button" role="tab">📁 رفع كويز من ملف (Excel/CSV)</button>
+                            <button class="nav-link fw-bold" id="excel-tab" data-bs-toggle="pill" data-bs-target="#excel-quiz" type="button" role="tab">📁 رفع كويز من ملف (Excel/CSV)</button>
                         </li>
                     </ul>
 
                     <div class="tab-content" id="quizMethodsContent">
-                        
-                        <!-- الطريقة الأولى: إضافة يدوية ********************************************************************************************* -->
-                       <!-- الطريقة الأولى: إضافة يدوية -->
+
+                        <!-- الطريقة الأولى: إضافة يدوية -->
                         <div class="tab-pane fade show active" id="manual-quiz" role="tabpanel">
                             <div class="row mb-3">
                                 <div class="col-md-6">
@@ -197,26 +196,27 @@
                                         <option value="">اختر المقرر...</option>
                                     </select>
                                 </div>
-                        
-                                <!-- 👇 جديد: اختيار النوع -->
+
+                                <!-- اختيار النوع -->
                                 <div class="col-12 mt-3">
                                     <label class="form-label fw-bold">🎯 نوع الكويز:</label>
                                     <div class="d-flex flex-wrap gap-3 p-3 rounded border" style="background-color: #e9eef5; border-color: #cbd5e1 !important;">
                                         <div class="form-check quiz-type-option flex-grow-1 m-0">
                                             <input class="form-check-input quiz-type-radio" type="radio" name="quizType" value="training" id="typeTraining" checked onchange="toggleAssignmentFields()">
                                             <label class="form-check-label fw-bold" for="typeTraining">
-                                                🎯 أسئلة للتدريب  —  (لا يعطي درجات رسمية)
+                                                🎯 أسئلة للتدريب — (لا يعطي درجات رسمية)
                                             </label>
                                         </div>
                                         <div class="form-check quiz-type-option flex-grow-1 m-0">
                                             <input class="form-check-input quiz-type-radio" type="radio" name="quizType" value="assignment" id="typeAssignment" onchange="toggleAssignmentFields()">
                                             <label class="form-check-label fw-bold text-danger" for="typeAssignment">
-                                                📋 Assignemnt/واجبات 
+                                                📋 Assignment/واجبات
                                             </label>
                                         </div>
                                     </div>
                                 </div>
-                                <!-- 👇 جديد: تحديد عدد مرات الإتاحة (المحاولات) -->
+
+                                <!-- تحديد عدد مرات الإتاحة (المحاولات) -->
                                 <div class="col-12 mt-3">
                                     <label for="quizMaxAttempts" class="form-label fw-bold">🔁 عدد مرات الإتاحة المسموحة للطالب:</label>
                                     <input type="number" class="form-control" id="quizMaxAttempts" name="quizMaxAttempts" min="0" value="0">
@@ -224,9 +224,9 @@
                                         اكتب <strong>0</strong> لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل <strong>1</strong> أو <strong>2</strong> أو <strong>3</strong>) لتقييد عدد المحاولات.
                                     </div>
                                 </div>
-                        
-                                <!-- 👇 جديد: حقول التوقيت (تظهر للاسينمنت فقط) -->
-                                <div id="assignmentFields" class="col-12 d-none">
+
+                                <!-- حقول التوقيت (تظهر للاسينمنت فقط) -->
+                                <div id="assignmentFields" class="col-12 mt-3 d-none">
                                     <div class="row g-2 p-3 bg-warning bg-opacity-10 rounded border border-warning">
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">📅 تاريخ ووقت البداية:</label>
@@ -243,17 +243,17 @@
                                         </div>
                                     </div>
                                 </div>
-                        
-                                <div class="col-12 mt-2">
+
+                                <div class="col-12 mt-3">
                                     <label class="form-label fw-bold">المستويات:</label>
                                     <div id="quizLevelBox" class="levels-box">
                                         <span class="text-muted small">اختر المقرر أولاً...</span>
                                     </div>
                                 </div>
                             </div>
-                        
+
                             <div id="questionsContainer"></div>
-                        
+
                             <div class="d-flex gap-2 mt-3">
                                 <button type="button" class="btn btn-outline-secondary fw-bold" onclick="addQuestionForm()">➕ إضافة سؤال</button>
                                 <button type="button" class="btn btn-success fw-bold" onclick="submitDoctorQuiz(event)">🚀 رفع الكويز</button>
@@ -261,8 +261,6 @@
                             <div id="quizAlert" class="alert d-none mt-3"></div>
                         </div>
 
-
-                        
                         <!-- الطريقة الثانية: رفع إكسيل -->
                         <div class="tab-pane fade" id="excel-quiz" role="tabpanel">
                             <div class="alert alert-info py-2 small">
@@ -273,8 +271,28 @@
                                     <label class="form-label fw-bold">المقرر:</label>
                                     <select id="excelQuizCourse" class="form-select" onchange="updateLevels('excelQuizCourse', 'excelLevelBox', 'excel-lvl-chk')">
                                         <option value="">اختر المقرر...</option>
-                                    </select>                                    
+                                    </select>
                                 </div>
+
+                                <!-- اختيار النوع لرفع الإكسيل -->
+                                <div class="col-12 mt-2">
+                                    <label class="form-label fw-bold">🎯 نوع الكويز:</label>
+                                    <div class="d-flex flex-wrap gap-3 p-3 rounded border" style="background-color: #e9eef5; border-color: #cbd5e1 !important;">
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
+                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="training" id="excelTypeTraining" checked onchange="toggleExcelAssignmentFields()">
+                                            <label class="form-check-label fw-bold" for="excelTypeTraining">
+                                                🎯 أسئلة للتدريب — (لا يعطي درجات رسمية)
+                                            </label>
+                                        </div>
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
+                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="assignment" id="excelTypeAssignment" onchange="toggleExcelAssignmentFields()">
+                                            <label class="form-check-label fw-bold text-danger" for="excelTypeAssignment">
+                                                📋 Assignment/واجبات
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="col-12 mt-2">
                                     <label class="form-label fw-bold">المستويات (يمكن اختيار أكثر من مستوى):</label>
                                     <div id="excelLevelBox" class="levels-box">
@@ -282,14 +300,33 @@
                                     </div>
                                 </div>
                             </div>
-                            <!-- أضف حقل عدد المحاولات هنا -->
+
+                            <!-- تاريخ ووقت البداية والنهاية ومدة الكويز لرفع الإكسيل -->
+                            <div id="excelAssignmentFields" class="row g-2 p-3 mb-3 bg-warning bg-opacity-10 rounded border border-warning d-none">
+                                <div class="col-md-4">
+                                    <label for="excelStartDate" class="form-label fw-bold">📅 تاريخ ووقت البداية:</label>
+                                    <input type="datetime-local" id="excelStartDate" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="excelEndDate" class="form-label fw-bold">📅 تاريخ ووقت النهاية:</label>
+                                    <input type="datetime-local" id="excelEndDate" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="excelDurationMinutes" class="form-label fw-bold">⏱️ المدة (بالدقائق):</label>
+                                    <input type="number" id="excelDurationMinutes" class="form-control" value="60" min="1" max="240">
+                                    <small class="text-muted">يُستخدم إذا لم يُحدد في ملف الإكسيل</small>
+                                </div>
+                            </div>
+
+                            <!-- عدد مرات الإتاحة المسموحة للطالب -->
                             <div class="mb-3">
                                 <label for="excelMaxAttempts" class="form-label fw-bold">🔁 عدد مرات الإتاحة المسموحة للطالب:</label>
                                 <input type="number" id="excelMaxAttempts" class="form-control" min="0" step="1" value="1">
                                 <div class="form-text">
-                                    اكتب 0 لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل 1 أو 2 أو  3 او اي رقم .....)  لتقييد عدد المحاولات.
+                                    اكتب <strong>0</strong> لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل <strong>1</strong> أو <strong>2</strong> أو <strong>3</strong>) لتقييد عدد المحاولات.
                                 </div>
                             </div>
+
                             <div class="d-flex gap-2 align-items-end flex-wrap">
                                 <div class="flex-grow-1" style="min-width: 250px;">
                                     <label class="form-label fw-bold">ملف الإكسيل:</label>
@@ -359,7 +396,7 @@
                                 <table class="table table-bordered table-striped align-middle text-center" id="detailedResultsTable">
                                     <thead class="table-dark">
                                         <tr>
-                                            <th>الطالب</th><th>الرقم القومي</th><th>الدرجة</th><th>النسبة</th><th>تفاصيل الإجابات</th>
+                                            <th>الطالب</th><th>الرقم القومي</th><th>المحاولة</th><th>الدرجة</th><th>النسبة</th><th>تفاصيل الإجابات</th>
                                         </tr>
                                     </thead>
                                     <tbody id="modalResultsBody"></tbody>
@@ -368,7 +405,7 @@
                         </div>
                     </div>
                 </div>
-            </div>           
+            </div>
 
             <!-- Modal لعرض الرسم البياني (مخفي) -->
             <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
@@ -390,10 +427,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const API_URL = 'https://fnuebook-api-test.yma00.workers.dev/'; 
+        const API_URL = 'https://fnuebook-api-test.yma00.workers.dev/';
         let currentDoctor = null;
         let doctorCoursesData = [];
-        let allDoctorResults = []; 
+        let allDoctorResults = [];
 
         async function apiCall(action, params) {
             try {
@@ -419,11 +456,11 @@
 
             apiCall('loginUser', { nationalId: nationalId }).then(res => {
                 btn.disabled = false; btn.innerText = 'دخول';
-                
+
                 if (res.success && res.role === "doctor") {
                     currentDoctor = res.user;
                     localStorage.setItem('fnu_doctor_session', JSON.stringify(res.user));
-                    
+
                     document.getElementById('loginScreen').classList.add('d-none');
                     document.getElementById('dashboardScreen').classList.remove('d-none');
                     document.getElementById('docWelcome').innerText = `مرحباً د. ${res.user.name} (${res.user.dept})`;
@@ -451,7 +488,7 @@
                 if (res.success) {
                     doctorCoursesData = res.courses;
                     const selects = ['upCourse', 'quizCourse', 'excelQuizCourse'];
-                    
+
                     selects.forEach(id => {
                         const sel = document.getElementById(id);
                         if (sel) {
@@ -472,12 +509,12 @@
         function updateLevels(courseSelectId, boxId, checkboxClass) {
             const selectedName = document.getElementById(courseSelectId).value;
             const container = document.getElementById(boxId);
-            
+
             container.innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
             if (!selectedName) return;
 
             const courseData = doctorCoursesData.find(c => c.name === selectedName);
-            
+
             if (courseData && courseData.levels && courseData.levels.length > 0) {
                 container.innerHTML = '';
                 courseData.levels.forEach((level, index) => {
@@ -502,55 +539,55 @@
             const alertDiv = document.getElementById('uploadAlert');
             const progressBox = document.getElementById('uploadProgressBox');
             const progressBar = document.getElementById('uploadProgressBar');
-            
-            const course = document.getElementById('upCourse').value; 
-            
+
+            const course = document.getElementById('upCourse').value;
+
             const today = new Date();
             let currentYear = today.getFullYear();
             if (today.getMonth() < 8) { currentYear = currentYear - 1; }
             const year = currentYear + '-' + (currentYear + 1);
-        
+
             const checkboxes = document.querySelectorAll('.up-lvl-chk:checked');
             let selectedLevels = [];
             checkboxes.forEach(cb => selectedLevels.push(cb.value));
             const level = selectedLevels.join(', ');
-        
+
             if (!course || selectedLevels.length === 0) return alert("اختر المقرر والمستوى أولاً");
-        
+
             const fileRows = document.querySelectorAll('.file-row');
             const filesToUpload = [];
-            const uniqueHashes = new Set(); 
-        
+            const uniqueHashes = new Set();
+
             for (let row of fileRows) {
                 const title = row.querySelector('.file-title').value.trim();
                 const file = row.querySelector('.file-input').files[0];
                 if (!title || !file) return alert("تأكد من كتابة عنوان واختيار ملف لكل صف");
-                
+
                 const arrayBuffer = await file.arrayBuffer();
                 const wordArray = CryptoJS.lib.WordArray.create(arrayBuffer);
                 const fileHash = CryptoJS.SHA256(wordArray).toString();
-                
+
                 if (uniqueHashes.has(fileHash)) {
                     return alert("⚠️ لا يمكنك إضافة نفس الملف أكثر من مرة في نفس الشاشة.");
                 }
                 uniqueHashes.add(fileHash);
-        
+
                 filesToUpload.push({ title: title, fileName: file.name, fileHash: fileHash, file: file });
             }
-        
-            btn.disabled = true; 
-            alertDiv.className = 'alert alert-info mt-3 d-block'; 
+
+            btn.disabled = true;
+            alertDiv.className = 'alert alert-info mt-3 d-block';
             alertDiv.innerText = 'جاري فحص الملفات...';
             progressBox.classList.add('d-none');
-        
+
             const uploadedFilesData = [];
             let completed = 0;
-        
+
             try {
                 for (let item of filesToUpload) {
-                    const checkRes = await apiCall('checkFileAndGetVersion', { 
-                        nationalId: currentDoctor.nationalId, 
-                        courseName: course, 
+                    const checkRes = await apiCall('checkFileAndGetVersion', {
+                        nationalId: currentDoctor.nationalId,
+                        courseName: course,
                         fileHash: item.fileHash,
                         fileName: item.fileName
                     });
@@ -563,27 +600,27 @@
                     item.fileName = checkRes.uniqueName;
                 }
 
-                progressBox.classList.remove('d-none'); 
-                progressBar.style.width = '0%'; 
+                progressBox.classList.remove('d-none');
+                progressBar.style.width = '0%';
                 progressBar.innerText = 'جاري الرفع...';
-                
+
                 for (let item of filesToUpload) {
                     const sessionRes = await apiCall('createResumableSession', {
                         fileName: item.fileName,
-                        mimeType: item.file.type, 
-                        academicYear: year, 
-                        level: level, 
+                        mimeType: item.file.type,
+                        academicYear: year,
+                        level: level,
                         courseName: course
                     });
-        
+
                     if (!sessionRes.success) throw new Error(sessionRes.message);
-        
+
                     const fileUrl = await new Promise((resolve, reject) => {
                         const xhr = new XMLHttpRequest();
                         const uploadProxyUrl = API_URL + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
                         xhr.open('PUT', uploadProxyUrl, true);
                         xhr.setRequestHeader('Content-Type', item.file.type);
-        
+
                         xhr.upload.onprogress = function(event) {
                             if (event.lengthComputable) {
                                 const percent = Math.round((event.loaded / event.total) * 100);
@@ -591,7 +628,7 @@
                                 progressBar.innerText = `ملف ${completed + 1} من ${filesToUpload.length} (${percent}%)`;
                             }
                         };
-        
+
                         xhr.onload = function() {
                             if (xhr.status === 200 || xhr.status === 201) {
                                 const fileData = JSON.parse(xhr.responseText);
@@ -603,32 +640,32 @@
                         xhr.onerror = function() { reject(new Error('حدث خطأ في الاتصال أثناء الرفع')); };
                         xhr.send(item.file);
                     });
-        
+
                     uploadedFilesData.push({ title: item.title, fileName: item.fileName, fileHash: item.fileHash, url: fileUrl });
                     completed++;
                 }
-        
-                alertDiv.className = 'alert alert-info mt-3 d-block'; 
+
+                alertDiv.className = 'alert alert-info mt-3 d-block';
                 alertDiv.innerText = 'جاري حفظ البيانات...';
 
                 const saveRes = await apiCall('saveDirectUploadMetadata', {
                     payload: {
-                        courseName: course, 
-                        academicYear: year, 
-                        level: level, 
-                        files: uploadedFilesData, 
+                        courseName: course,
+                        academicYear: year,
+                        level: level,
+                        files: uploadedFilesData,
                         doctor: currentDoctor
                     }
                 });
-        
+
                 btn.disabled = false; progressBox.classList.add('d-none');
-                
+
                 if (saveRes.success) {
-                    alertDiv.className = 'alert alert-success mt-3 d-block'; 
+                    alertDiv.className = 'alert alert-success mt-3 d-block';
                     alertDiv.innerText = '✅ ' + saveRes.message;
                     document.getElementById('uploadForm').reset();
                     document.getElementById('upLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
-                    
+
                     const container = document.getElementById('filesContainer');
                     container.innerHTML = `
                         <div class="row g-2 mb-2 file-row align-items-center">
@@ -644,12 +681,12 @@
                         </div>
                     `;
                 } else {
-                    alertDiv.className = 'alert alert-danger mt-3 d-block'; 
+                    alertDiv.className = 'alert alert-danger mt-3 d-block';
                     alertDiv.innerText = saveRes.message;
                 }
             } catch (err) {
                 btn.disabled = false; progressBox.classList.add('d-none');
-                alertDiv.className = 'alert alert-danger mt-3 d-block'; 
+                alertDiv.className = 'alert alert-danger mt-3 d-block';
                 alertDiv.innerText = err.message;
             }
         }
@@ -717,84 +754,40 @@
             container.insertAdjacentHTML('beforeend', html);
         }
 
-        function submitDoctorQuiz() {
-            const title = document.getElementById('quizTitle').value.trim();
-            const course = document.getElementById('quizCourse').value;
-            const alertDiv = document.getElementById('quizAlert');
-            
-            const checkboxes = document.querySelectorAll('.quiz-lvl-chk:checked');
-            let selectedLevels = [];
-            checkboxes.forEach(cb => selectedLevels.push(cb.value));
-            const level = selectedLevels.join(', ');
-
-            if (!title || !course || selectedLevels.length === 0) return alert("يرجى كتابة عنوان الكويز واختيار المقرر والمستوى");
-
-            const questions = [];
-            document.querySelectorAll('.question-item').forEach(item => {
-                questions.push({
-                    question: item.querySelector('.q-text').value.trim(),
-                    opt1: item.querySelector('.q-opt1').value.trim(),
-                    opt2: item.querySelector('.q-opt2').value.trim(),
-                    opt3: item.querySelector('.q-opt3').value.trim(),
-                    opt4: item.querySelector('.q-opt4').value.trim(),
-                    correctAnswer: parseInt(item.querySelector('.q-correct').value),
-                    grade: parseInt(item.querySelector('.q-grade').value)
-                });
-            });
-
-            if (questions.length === 0) return alert("أضف سؤالاً واحداً على الأقل");
-
-            const payload = { quizTitle: title, courseName: course, doctorName: currentDoctor.name, questions: questions };
-            const btn = event.target; btn.disabled = true; btn.innerText = 'جاري الرفع...'; alertDiv.className = 'd-none';
-
-            apiCall('submitQuizUpload', { payload: payload }).then(res => {
-                btn.disabled = false; btn.innerText = '🚀 رفع الكويز بالكامل';
-                alertDiv.className = res.success ? 'alert alert-success mt-3' : 'alert alert-danger mt-3';
-                alertDiv.innerText = res.message;
-                if (res.success) {
-                    document.getElementById('quizTitle').value = '';
-                    document.getElementById('quizCourse').value = '';
-                    document.getElementById('quizLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
-                    document.getElementById('questionsContainer').innerHTML = '';
-                }
-            });
-        }
-
-        
         function downloadQuizTemplate() {
             const data = [
                 [
-                    "عنوان الكويز", 
-                    "النوع (training / assignment)", 
-                    "وقت البداية (YYYY-MM-DD HH:MM)", 
-                    "وقت النهاية (YYYY-MM-DD HH:MM)", 
-                    "المدة بالدقائق", 
-                    "السؤال", 
-                    "اختيار 1", 
-                    "اختيار 2", 
-                    "اختيار 3", 
-                    "اختيار 4", 
-                    "رقم الإجابة الصح (1-4)", 
+                    "عنوان الكويز",
+                    "النوع (training / assignment)",
+                    "وقت البداية (YYYY-MM-DD HH:MM)",
+                    "وقت النهاية (YYYY-MM-DD HH:MM)",
+                    "المدة بالدقائق",
+                    "السؤال",
+                    "اختيار 1",
+                    "اختيار 2",
+                    "اختيار 3",
+                    "اختيار 4",
+                    "رقم الإجابة الصح (1-4)",
                     "الدرجة"
                 ],
                 [
-                    "كويز 1 (تدريبي)", 
-                    "training", 
-                    "", 
-                    "", 
-                    "", 
-                    "ما هو الرمز الكيميائي للماء؟", 
-                    "H2O", "CO2", "O2", "NaCl", 
+                    "كويز 1 (تدريبي)",
+                    "training",
+                    "",
+                    "",
+                    "",
+                    "ما هو الرمز الكيميائي للماء؟",
+                    "H2O", "CO2", "O2", "NaCl",
                     1, 2
                 ],
                 [
-                    "اسينمنت 1", 
-                    "assignment", 
-                    "2026-12-10 10:00", 
-                    "2026-12-12 23:59", 
-                    60, 
-                    "وحدة قياس القوة هي؟", 
-                    "النيوتن", "الجول", "الواط", "الباسكال", 
+                    "اسينمنت 1",
+                    "assignment",
+                    "2026-12-10 10:00",
+                    "2026-12-12 23:59",
+                    60,
+                    "وحدة قياس القوة هي؟",
+                    "النيوتن", "الجول", "الواط", "الباسكال",
                     1, 2
                 ]
             ];
@@ -802,12 +795,12 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Quizzes");
             XLSX.writeFile(wb, "نموذج_كويزات_واسينمنت.xlsx");
-        }    
+        }
 
-       // دالة لتحويل أي صيغة تاريخ ووقت من الإكسل إلى الصيغة المطلوبة للسيرفر (YYYY-MM-DDTHH:MM)
+        // دالة لتحويل أي صيغة تاريخ ووقت من الإكسل إلى الصيغة المطلوبة للسيرفر (YYYY-MM-DDTHH:MM)
         function formatExcelDateTime(val) {
             if (!val && val !== 0) return '';
-        
+
             // 1. إذا قام الإكسل بتخزين الخلية كرقم تاريخ تسلسلي (Excel Serial Date)
             if (typeof val === 'number') {
                 const utcDays = Math.floor(val - 25569);
@@ -818,7 +811,7 @@
                 const hours = Math.floor(totalSeconds / 3600);
                 totalSeconds -= hours * 3600;
                 const minutes = Math.floor(totalSeconds / 60);
-        
+
                 const yyyy = dateInfo.getUTCFullYear();
                 const mm = String(dateInfo.getUTCMonth() + 1).padStart(2, '0');
                 const dd = String(dateInfo.getUTCDate()).padStart(2, '0');
@@ -826,24 +819,24 @@
                 const min = String(minutes).padStart(2, '0');
                 return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
             }
-        
+
             // 2. إذا كتب الدكتور التاريخ كنص بأي شكل طبيعي
             let str = String(val).trim().replace('T', ' ');
-            
+
             // صيغة: YYYY-MM-DD HH:MM أو YYYY/MM/DD HH:MM
             let match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
             if (match) {
                 return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
             }
-        
+
             // صيغة: DD/MM/YYYY HH:MM أو DD-MM-YYYY HH:MM
             match = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\s+(\d{1,2}):(\d{1,2})/);
             if (match) {
                 return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
             }
-        
+
             return str;
-        } 
+        }
 
         function getExcelMaxAttemptsValue() {
             const el = document.getElementById('excelMaxAttempts');
@@ -854,12 +847,33 @@
             return (!isNaN(parsed) && parsed >= 0) ? parsed : 1;
         }
 
+        function getExcelScheduleValues(row, quizType) {
+            const startInput = document.getElementById('excelStartDate')?.value || '';
+            const endInput   = document.getElementById('excelEndDate')?.value || '';
+            const durInput   = document.getElementById('excelDurationMinutes')?.value || '';
+
+            const sheetStart = formatExcelDateTime(row[2]);
+            const sheetEnd   = formatExcelDateTime(row[3]);
+            const sheetDur   = parseInt(row[4], 10) || 0;
+
+            if (quizType !== 'assignment') {
+                return { startDate: '', endDate: '', durationMinutes: 0 };
+            }
+
+            return {
+                startDate: startInput || sheetStart,
+                endDate: endInput || sheetEnd,
+                durationMinutes: (parseInt(durInput, 10) > 0) ? parseInt(durInput, 10) : sheetDur
+            };
+        }
+
         async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
             const alertDiv = document.getElementById('excelAlert');
             const btn = document.getElementById('uploadExcelBtn');
             const maxAttempts = getExcelMaxAttemptsValue();
+            const selectedExcelType = document.querySelector('.excel-quiz-type-radio:checked')?.value || 'training';
 
             const checkboxes = document.querySelectorAll('.excel-lvl-chk:checked');
             let selectedLevels = [];
@@ -903,20 +917,18 @@
                             throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
                         }
 
-                        // قراءة النوع وتوحيده (يدعم العربي والإنجليزي)
-                        const rawType = row[1] ? String(row[1]).trim().toLowerCase() : 'training';
+                        // قراءة النوع من الإكسيل إن وُجد، وإلا استخدام الاختيار المحدد في الشاشة
+                        const rawType = row[1] ? String(row[1]).trim().toLowerCase() : selectedExcelType;
                         const quizType = (rawType === 'assignment' || rawType === 'اسينمنت' || rawType === 'أساينمنت')
                             ? 'assignment'
                             : 'training';
 
                         // إنشاء بيانات الكويز من أول صف يظهر فيه اسمه
                         if (!groupedQuizzes[quizName]) {
-                            const startDate = formatExcelDateTime(row[2]);
-                            const endDate = formatExcelDateTime(row[3]);
-                            const durationMinutes = parseInt(row[4], 10) || 0;
+                            const schedule = getExcelScheduleValues(row, quizType);
 
-                            if (quizType === 'assignment' && (!startDate || !endDate)) {
-                                throw new Error(`الاسينمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
+                            if (quizType === 'assignment' && (!schedule.startDate || !schedule.endDate)) {
+                                throw new Error(`الاسينمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية سواء في الشاشة أو في العمودين C و D.`);
                             }
 
                             groupedQuizzes[quizName] = {
@@ -926,9 +938,9 @@
                                 doctorName: currentDoctor.name,
                                 quizType: quizType,
                                 maxAttempts: maxAttempts,
-                                startDate: quizType === 'assignment' ? startDate : '',
-                                endDate: quizType === 'assignment' ? endDate : '',
-                                durationMinutes: quizType === 'assignment' ? durationMinutes : 0,
+                                startDate: schedule.startDate,
+                                endDate: schedule.endDate,
+                                durationMinutes: schedule.durationMinutes,
                                 questions: []
                             };
                         }
@@ -972,6 +984,17 @@
                     fileInput.value = '';
                     const maxAttemptsEl = document.getElementById('excelMaxAttempts');
                     if (maxAttemptsEl) maxAttemptsEl.value = '1';
+                    const excelStartEl = document.getElementById('excelStartDate');
+                    const excelEndEl = document.getElementById('excelEndDate');
+                    const excelDurEl = document.getElementById('excelDurationMinutes');
+                    if (excelStartEl) excelStartEl.value = '';
+                    if (excelEndEl) excelEndEl.value = '';
+                    if (excelDurEl) excelDurEl.value = '60';
+                    const excelTrainingRadio = document.getElementById('excelTypeTraining');
+                    if (excelTrainingRadio) {
+                        excelTrainingRadio.checked = true;
+                        toggleExcelAssignmentFields();
+                    }
                     document.getElementById('excelLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
 
                 } catch (error) {
@@ -991,32 +1014,33 @@
 
             reader.readAsArrayBuffer(file);
         }
+
         function loadMyUploads() {
             const container = document.getElementById('myFilesContainer');
             container.innerHTML = '<div class="text-center text-muted p-3">جاري التحميل...</div>';
-            
+
             apiCall('fetchCoursesForDoctor', { nationalId: currentDoctor.nationalId }).then(res => {
                 if (res && res.success && res.courses.length > 0) {
                     let html = '';
-                    
+
                     res.courses.forEach(c => {
                         let files = [];
                         try {
                             files = JSON.parse(c.fileUrl);
-                            if (!Array.isArray(files)) files = []; 
+                            if (!Array.isArray(files)) files = [];
                         } catch (e) { return; }
 
-                        if (files.length === 0) return; 
+                        if (files.length === 0) return;
 
                         let filesHtml = files.map((f, index) => {
                             let isHidden = f.isHidden === true;
                             let btnClass = isHidden ? 'btn-success' : 'btn-danger';
-                            let btnText = isHidden ? '👁️ إظهار' : '🙈 إخفاء الملف'; 
-                            
+                            let btnText = isHidden ? '👁️ إظهار' : '🙈 إخفاء الملف';
+
                             let displayName = f.title;
                             if (!displayName || displayName === "undefined") displayName = f.fileName;
                             if (!displayName || displayName === "undefined") displayName = "ملف بدون اسم";
-                            
+
                             let linkBtn = f.url ? `<a href="${f.url}" target="_blank" class="btn btn-sm btn-outline-primary fw-bold ms-2">🔗 فتح</a>` : '';
 
                             return `
@@ -1039,8 +1063,8 @@
                             <div class="card mb-3 shadow-sm border-0">
                                 <div class="card-header bg-light d-flex justify-content-between align-items-center">
                                     <div>
-                                        <strong class="text-primary">${c.courseName}</strong> 
-                                        <span class="text-muted mx-2">|</span> 
+                                        <strong class="text-primary">${c.courseName}</strong>
+                                        <span class="text-muted mx-2">|</span>
                                         <small>${c.academicYear}</small>
                                         <span class="badge bg-secondary ms-2">${c.level}</span>
                                     </div>
@@ -1052,7 +1076,7 @@
                             </div>
                         `;
                     });
-                    
+
                     container.innerHTML = html || '<div class="alert alert-warning text-center">لا توجد ملفات سليمة لعرضها.</div>';
                 } else {
                     container.innerHTML = '<div class="alert alert-warning text-center">لا يوجد ملفات مرفوعة.</div>';
@@ -1082,7 +1106,7 @@
         function toggleFileVisibility(courseName, academicYear, fileName, fileTitle, btnElement) {
             btnElement.disabled = true;
             btnElement.innerText = '...';
-            
+
             apiCall('toggleFileVisibility', {
                 nationalId: currentDoctor.nationalId,
                 courseName: courseName,
@@ -1091,18 +1115,19 @@
                 targetTitle: fileTitle
             }).then(res => {
                 if (res.success) {
-                    loadMyUploads(); 
+                    loadMyUploads();
                 } else {
-                    alert(res.message); 
+                    alert(res.message);
                     btnElement.disabled = false;
                     btnElement.innerText = 'إعادة محاولة';
                 }
             });
         }
+
         function loadDoctorResults() {
             const container = document.getElementById('doctorQuizzesResultsList');
             container.innerHTML = '<div class="text-center text-muted p-4">جاري تحميل النتائج...</div>';
-        
+
             apiCall('fetchQuizResultsForDoctor', { nationalId: currentDoctor.nationalId }).then(res => {
                 if (!res.success || res.results.length === 0) {
                     container.innerHTML = '<div class="alert alert-warning text-center w-100">لم يقم أي طالب بحل الكويزات حتى الآن.</div>';
@@ -1124,7 +1149,7 @@
                     quizzesMap[key].participants.add(r.nationalId);
                     quizzesMap[key].attempts++;
                 });
-        
+
                 let html = '';
                 for (const key in quizzesMap) {
                     const q = quizzesMap[key];
@@ -1133,7 +1158,7 @@
                     const icon = isTraining ? '🎯' : '📋';
                     const label = isTraining ? 'تدريب' : 'اسينمنت';
                     const participantsCount = q.participants.size;
-        
+
                     html += `
                         <div class="col-md-6 col-lg-4">
                             <div class="card shadow-sm border-0 h-100 border-right border-4 border-${color}">
@@ -1153,51 +1178,53 @@
                 container.innerHTML = html;
             });
         }
-        
+
         function showQuizDetails(quizKey) {
             const [title, course] = quizKey.split("___");
             const quizResults = allDoctorResults.filter(r => r.quizTitle === title && r.courseName === course);
             const isTraining = quizResults[0]?.quizType === 'training';
-        
+
             document.getElementById('modalQuizTitle').innerHTML = `
                 ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
                 <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
             `;
-        
+
             const tbody = document.getElementById('modalResultsBody');
-            tbody.innerHTML = quizResults.map(r => {
+            tbody.innerHTML = quizResults.map((r, idx) => {
+                const attemptNum = r.attemptNumber ?? r.attempt ?? (idx + 1);
                 const answersHtml = r.answers && Object.keys(r.answers).length > 0
                     ? Object.keys(r.answers).map(qIdx =>
                         `<span class="badge bg-secondary m-1">س${parseInt(qIdx)+1}: ${r.answers[qIdx]}</span>`
                       ).join('')
                     : '<span class="text-muted">—</span>';
-        
+
                 return `
                     <tr>
                         <td><b>${r.studentName}</b></td>
                         <td>${r.nationalId}</td>
-                        <td><span class="badge bg-info">المحاولة ${r.attemptNumber}</span></td>
+                        <td><span class="badge bg-info">المحاولة ${attemptNum}</span></td>
                         <td><span class="badge bg-primary fs-6">${r.earnedGrades}</span></td>
                         <td><span class="badge ${parseFloat(r.percentage) >= 50 ? 'bg-success' : 'bg-danger'}">${r.percentage}</span></td>
                         <td style="text-align: right;">${answersHtml}</td>
                     </tr>
                 `;
             }).join('');
-        
+
             new bootstrap.Modal(document.getElementById('quizDetailsModal')).show();
         }
+
         // الدالة الجديدة للرسم البياني
         async function showQuizStats(quizTitle, courseName) {
             document.getElementById('statsModalTitle').innerText = "📊 تحليل إجابات: " + quizTitle;
             const container = document.getElementById('chartsContainer');
             container.innerHTML = '<div class="col-12 text-center py-5"><h4>⏳ جاري حساب الإحصائيات ورسم المخططات...</h4></div>';
-            
+
             const statsModal = new bootstrap.Modal(document.getElementById('statsModal'));
             statsModal.show();
 
             // طلب الإحصائيات والإجابات الصح من السيرفر
             const res = await apiCall('getQuizDetailsForDoctor', { quizTitle: quizTitle, courseName: courseName });
-            
+
             if (!res.success) {
                 container.innerHTML = `<div class="col-12 text-center text-danger"><h5>❌ خطأ: ${res.message}</h5></div>`;
                 return;
@@ -1214,8 +1241,8 @@
 
             for (const qIdx in qStats) {
                 const stat = qStats[qIdx];
-                const correctOptNum = correctAnswers[qIdx] ? String(correctAnswers[qIdx]) : "1"; // الافتراضي 1
-                
+                const correctOptNum = correctAnswers[qIdx] ? String(correctAnswers[qIdx]) : "1";
+
                 const chartDivId = `chart_${qIdx}`;
                 container.innerHTML += `
                     <div class="col-md-6">
@@ -1232,7 +1259,7 @@
 
                 setTimeout(() => {
                     const ctx = document.getElementById(chartDivId).getContext('2d');
-                    
+
                     // تجهيز الألوان (الإجابة الصح خضراء)
                     const bgColors = ['1', '2', '3', '4'].map(opt => {
                         return opt === correctOptNum ? 'rgba(25, 135, 84, 0.8)' : 'rgba(13, 110, 253, 0.4)';
@@ -1256,7 +1283,7 @@
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            plugins: { 
+                            plugins: {
                                 legend: { display: false },
                                 tooltip: {
                                     callbacks: {
@@ -1302,16 +1329,16 @@
                 const response = await fetch(githubApiUrl);
                 if (response.ok) {
                     const data = await response.json();
-                    const latestCommitHash = data[0].sha.substring(0, 7); 
+                    const latestCommitHash = data[0].sha.substring(0, 7);
                     const savedCommitHash = localStorage.getItem('fnu_last_commit');
 
                     if (savedCommitHash !== latestCommitHash) {
                         const randomHue = Math.floor(Math.random() * 360);
                         const newColor = `linear-gradient(135deg, hsl(${randomHue}, 80%, 40%), hsl(${randomHue}, 80%, 30%))`;
-                        
+
                         const headerBox = document.querySelector('.header-box');
                         if (headerBox) headerBox.style.background = newColor;
-                        
+
                         const loginBtn = document.getElementById('loginBtn');
                         if (loginBtn) loginBtn.style.background = newColor;
 
@@ -1326,43 +1353,68 @@
             if (savedSession) {
                 try {
                     currentDoctor = JSON.parse(savedSession);
-                    
+
                     document.getElementById('loginScreen').classList.add('d-none');
                     document.getElementById('dashboardScreen').classList.remove('d-none');
                     document.getElementById('docWelcome').innerText = `مرحباً د. ${currentDoctor.name} (${currentDoctor.dept})`;
-                    
+
                     loadCoursesDropdown();
                 } catch(e) {
                     localStorage.removeItem('fnu_doctor_session');
                 }
             }
+
+            toggleAssignmentFields();
+            toggleExcelAssignmentFields();
         });
-        // ==== التبديل بين التدريب والاسينمنت ====
+
+        // ==== التبديل بين التدريب والاسينمنت (الإضافة اليدوية) ====
         function toggleAssignmentFields() {
             const maxAttemptsInput = document.getElementById('quizMaxAttempts');
+            const assignmentFields = document.getElementById('assignmentFields');
             const isAssignment = document.getElementById('typeAssignment')?.checked;
+
+            if (assignmentFields) {
+                assignmentFields.classList.toggle('d-none', !isAssignment);
+            }
             if (maxAttemptsInput) {
                 maxAttemptsInput.value = isAssignment ? 1 : 0;
             }
         }
-        
-        // ==== تعديل submitDoctorQuiz ====
+
+        // ==== التبديل بين التدريب والاسينمنت (رفع الإكسيل) ====
+        function toggleExcelAssignmentFields() {
+            const maxAttemptsInput = document.getElementById('excelMaxAttempts');
+            const assignmentFields = document.getElementById('excelAssignmentFields');
+            const isAssignment = document.getElementById('excelTypeAssignment')?.checked;
+
+            if (assignmentFields) {
+                assignmentFields.classList.toggle('d-none', !isAssignment);
+            }
+            if (maxAttemptsInput) {
+                maxAttemptsInput.value = isAssignment ? 1 : 0;
+            }
+        }
+
+        // ==== إرسال الكويز اليدوي ====
         function submitDoctorQuiz(event) {
-            event.preventDefault();
-            const btn = event.target;
+            if (event && event.preventDefault) event.preventDefault();
+            const btn = (event && event.target && event.target.tagName === 'BUTTON')
+                ? event.target
+                : document.querySelector('#manual-quiz button.btn-success');
             const alertDiv = document.getElementById('quizAlert');
-        
+
             const title  = document.getElementById('quizTitle').value.trim();
             const course = document.getElementById('quizCourse').value;
             const quizType = document.querySelector('.quiz-type-radio:checked').value;
-        
+
             const checkboxes = document.querySelectorAll('.quiz-lvl-chk:checked');
             const selectedLevels = Array.from(checkboxes).map(cb => cb.value);
-        
+
             if (!title || !course || selectedLevels.length === 0) {
                 return alert("يرجى كتابة العنوان واختيار المقرر والمستوى");
             }
-        
+
             let startDate = '', endDate = '', durationMinutes = 0;
             if (quizType === 'assignment') {
                 startDate = document.getElementById('quizStartDate').value;
@@ -1371,47 +1423,56 @@
                 if (!startDate || !endDate) return alert("حدد تاريخ البداية والنهاية للاسينمنت");
                 if (new Date(startDate) >= new Date(endDate)) return alert("تاريخ البداية لازم يكون قبل النهاية");
             }
-        
+
             const questions = Array.from(document.querySelectorAll('.question-item')).map(item => ({
                 question: item.querySelector('.q-text').value.trim(),
                 opt1: item.querySelector('.q-opt1').value.trim(),
                 opt2: item.querySelector('.q-opt2').value.trim(),
                 opt3: item.querySelector('.q-opt3').value.trim(),
                 opt4: item.querySelector('.q-opt4').value.trim(),
-                correctAnswer: parseInt(item.querySelector('.q-correct').value),
-                grade: parseInt(item.querySelector('.q-grade').value)
+                correctAnswer: parseInt(item.querySelector('.q-correct').value, 10),
+                grade: parseInt(item.querySelector('.q-grade').value, 10)
             }));
-        
+
             if (questions.length === 0) return alert("أضف سؤالاً واحداً على الأقل");
-        
+
             const payload = {
                 quizTitle: title,
                 courseName: course,
+                levels: selectedLevels,
                 doctorName: currentDoctor.name,
-                maxAttempts: parseInt(document.getElementById('quizMaxAttempts')?.value, 10) || 0, // 👈 ضعه هنا داخل الـ payload
-                quizType, startDate, endDate, durationMinutes,
+                maxAttempts: parseInt(document.getElementById('quizMaxAttempts')?.value, 10) || 0,
+                quizType,
+                startDate,
+                endDate,
+                durationMinutes,
                 questions
             };
-        
-            btn.disabled = true;
-            btn.innerText = 'جاري الرفع...';
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'جاري الرفع...';
+            }
             alertDiv.className = 'd-none';
-        
+
             apiCall('submitQuizUpload', { payload }).then(res => {
-                btn.disabled = false;
-                btn.innerText = '🚀 رفع الكويز';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = '🚀 رفع الكويز';
+                }
                 alertDiv.className = res.success ? 'alert alert-success mt-3' : 'alert alert-danger mt-3';
                 alertDiv.innerText = res.message;
                 if (res.success) {
                     document.getElementById('quizTitle').value = '';
                     document.getElementById('quizCourse').value = '';
+                    document.getElementById('quizStartDate').value = '';
+                    document.getElementById('quizEndDate').value = '';
+                    document.getElementById('quizDuration').value = '60';
                     document.getElementById('quizLevelBox').innerHTML = '<span class="text-muted small">اختر المقرر أولاً...</span>';
                     document.getElementById('questionsContainer').innerHTML = '';
                 }
             });
         }
-
-
     </script>
 </body>
 </html>
