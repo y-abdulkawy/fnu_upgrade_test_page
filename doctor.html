@@ -165,14 +165,14 @@
                                 <!-- 👇 جديد: اختيار النوع -->
                                 <div class="col-12 mt-3">
                                     <label class="form-label fw-bold">🎯 نوع الكويز:</label>
-                                    <div class="d-flex gap-3 p-3 bg-light rounded border">
-                                        <div class="form-check flex-grow-1">
+                                    <div class="d-flex flex-wrap gap-3 p-3 rounded border" style="background-color: #e9eef5; border-color: #cbd5e1 !important;">
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
                                             <input class="form-check-input quiz-type-radio" type="radio" name="quizType" value="training" id="typeTraining" checked onchange="toggleAssignmentFields()">
                                             <label class="form-check-label fw-bold" for="typeTraining">
                                                 🎯 أسئلة للتدريب  —  (لا يعطي درجات رسمية)
                                             </label>
                                         </div>
-                                        <div class="form-check flex-grow-1">
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
                                             <input class="form-check-input quiz-type-radio" type="radio" name="quizType" value="assignment" id="typeAssignment" onchange="toggleAssignmentFields()">
                                             <label class="form-check-label fw-bold text-danger" for="typeAssignment">
                                                 📋 Assignemnt/واجبات 
@@ -1373,6 +1373,42 @@
                     document.getElementById('questionsContainer').innerHTML = '';
                 }
             });
+        }
+    
+                /* توضيح أزرار الراديو (الدوائر) وخلفيتها */
+        .quiz-type-option {
+            background-color: #eef2f7;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 14px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .quiz-type-option:hover {
+            background-color: #e2e8f0;
+            border-color: #0d6efd;
+        }
+        
+        .quiz-type-option input[type="radio"] {
+            width: 19px;
+            height: 19px;
+            cursor: pointer;
+            accent-color: #0d6efd;
+            border: 2px solid #495057 !important;
+            background-color: #ffffff !important;
+        }
+        
+        .quiz-type-option input[type="radio"]:checked {
+            border-color: #0d6efd !important;
+            background-color: #0d6efd !important;
+        }
+        
+        /* تمييز البطاقة المختارة بالكامل */
+        .quiz-type-option:has(input[type="radio"]:checked) {
+            background-color: #dbeafe;
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
         }
 
     </script>
