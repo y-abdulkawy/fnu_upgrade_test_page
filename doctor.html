@@ -705,14 +705,14 @@
             });
         }
 
-
+        
         function downloadQuizTemplate() {
             const data = [
                 [
                     "اسم الكويز", 
                     "النوع (training / assignment)", 
-                    "وقت البداية (YYYY-MM-DDTHH:MM)", 
-                    "وقت النهاية (YYYY-MM-DDTHH:MM)", 
+                    "وقت البداية (YYYY-MM-DD HH:MM)", 
+                    "وقت النهاية (YYYY-MM-DD HH:MM)", 
                     "المدة بالدقائق", 
                     "السؤال", 
                     "اختيار 1", 
@@ -735,8 +735,8 @@
                 [
                     "اسنمنت 1", 
                     "assignment", 
-                    "2026-12-10T10:00", 
-                    "2026-12-12T23:59", 
+                    "2026-12-10 10:00", 
+                    "2026-12-12 23:59", 
                     60, 
                     "وحدة قياس القوة هي؟", 
                     "النيوتن", "الجول", "الواط", "الباسكال", 
@@ -747,8 +747,48 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Quizzes");
             XLSX.writeFile(wb, "نموذج_كويزات_واسنمنت.xlsx");
-        }
+        }    
+
+       // دالة لتحويل أي صيغة تاريخ ووقت من الإكسل إلى الصيغة المطلوبة للسيرفر (YYYY-MM-DDTHH:MM)
+        function formatExcelDateTime(val) {
+            if (!val && val !== 0) return '';
         
+            // 1. إذا قام الإكسل بتخزين الخلية كرقم تاريخ تسلسلي (Excel Serial Date)
+            if (typeof val === 'number') {
+                const utcDays = Math.floor(val - 25569);
+                const utcValue = utcDays * 86400;
+                const dateInfo = new Date(utcValue * 1000);
+                const fractionalDay = val - Math.floor(val) + 0.0000001;
+                let totalSeconds = Math.floor(86400 * fractionalDay);
+                const hours = Math.floor(totalSeconds / 3600);
+                totalSeconds -= hours * 3600;
+                const minutes = Math.floor(totalSeconds / 60);
+        
+                const yyyy = dateInfo.getUTCFullYear();
+                const mm = String(dateInfo.getUTCMonth() + 1).padStart(2, '0');
+                const dd = String(dateInfo.getUTCDate()).padStart(2, '0');
+                const hh = String(hours).padStart(2, '0');
+                const min = String(minutes).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+            }
+        
+            // 2. إذا كتب الدكتور التاريخ كنص بأي شكل طبيعي
+            let str = String(val).trim().replace('T', ' ');
+            
+            // صيغة: YYYY-MM-DD HH:MM أو YYYY/MM/DD HH:MM
+            let match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
+            if (match) {
+                return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
+            }
+        
+            // صيغة: DD/MM/YYYY HH:MM أو DD-MM-YYYY HH:MM
+            match = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\s+(\d{1,2}):(\d{1,2})/);
+            if (match) {
+                return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
+            }
+        
+            return str;
+        } 
         async function uploadExcelQuiz() {
             const fileInput = document.getElementById('excelQuizFile');
             const course = document.getElementById('excelQuizCourse').value;
@@ -805,10 +845,10 @@
         
                         // إنشاء بيانات الكويز من أول صف يظهر فيه اسمه
                         if (!groupedQuizzes[quizName]) {
-                            const startDate = row[2] ? String(row[2]).trim() : '';
-                            const endDate = row[3] ? String(row[3]).trim() : '';
+                            const startDate = formatExcelDateTime(row[2]);
+                            const endDate = formatExcelDateTime(row[3]);
                             const durationMinutes = parseInt(row[4], 10) || 0;
-        
+                        
                             if (quizType === 'assignment' && (!startDate || !endDate)) {
                                 throw new Error(`الاسنمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
                             }
