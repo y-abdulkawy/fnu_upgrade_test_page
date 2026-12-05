@@ -1349,9 +1349,11 @@
 
             let correctCount = 0;
             let questionsRowsHtml = '';
-            let answerKeyRowsHtml = '';
 
             if (quizObj && Array.isArray(quizObj.questions) && quizObj.questions.length > 0) {
+                let questionNumCellsHtml = '';
+                let correctAnswerCellsHtml = '';
+
                 questionsRowsHtml = `
                     <h4 style="margin:20px 0 12px 0;color:#0d6efd;border-bottom:1px solid #dee2e6;padding-bottom:6px;">
                         إجابات الطالب وتصحيح النتيجة:
@@ -1391,13 +1393,16 @@
                         ? q.options[correctAns - 1]
                         : `اختيار رقم ${correctAns}`;
 
-                    answerKeyRowsHtml += `
-                        <tr>
-                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;font-weight:bold;">${idx + 1}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;">${q.question}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;color:#0f5132;font-weight:bold;background:#e8f5e9;">✅ ${correctOptText}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;">${qGrade}</td>
-                        </tr>
+                    questionNumCellsHtml += `
+                        <th style="padding:8px 10px;border:1px solid #dee2e6;text-align:center;min-width:70px;">
+                            ${idx + 1}
+                        </th>
+                    `;
+
+                    correctAnswerCellsHtml += `
+                        <td style="padding:8px 10px;border:1px solid #dee2e6;text-align:center;color:#0f5132;font-weight:bold;background:#e8f5e9;min-width:110px;">
+                            ✅ ${correctOptText}
+                        </td>
                     `;
 
                     return `
@@ -1416,19 +1421,24 @@
                         <h4 style="margin:0 0 12px 0;color:#0a58ca;border-bottom:2px solid #0a58ca;padding-bottom:6px;">
                             🔑 مفتاح الإجابات (Answer Key):
                         </h4>
-                        <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;">
-                            <thead>
-                                <tr style="background:#eef4ff;color:#0a58ca;">
-                                    <th style="padding:8px;border:1px solid #dee2e6;width:60px;">#</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;">السؤال</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;">الإجابة الصحيحة</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;width:90px;">الدرجة</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${answerKeyRowsHtml}
-                            </tbody>
-                        </table>
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;">
+                                <tbody>
+                                    <tr style="background:#eef4ff;color:#0a58ca;font-weight:bold;">
+                                        <th style="padding:8px 12px;border:1px solid #dee2e6;text-align:right;background:#dbeafe;white-space:nowrap;">
+                                            رقم السؤال
+                                        </th>
+                                        ${questionNumCellsHtml}
+                                    </tr>
+                                    <tr>
+                                        <th style="padding:8px 12px;border:1px solid #dee2e6;text-align:right;background:#f8f9fa;color:#0f5132;white-space:nowrap;">
+                                            الإجابة الصحيحة
+                                        </th>
+                                        ${correctAnswerCellsHtml}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 `;
             }
@@ -1597,7 +1607,8 @@
                 const studentNationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
 
                 let correctCount = 0, totalGrades = 0, earnedGrades = 0;
-                let answerKeyRowsHtml = '';
+                let questionNumCellsHtml = '';
+                let correctAnswerCellsHtml = '';
 
                 const questionsRowsHtml = quiz.questions.map((q, idx) => {
                     const qGrade = Number(q.grade) || 0;
@@ -1639,13 +1650,16 @@
                         ? q.options[correctAnswer - 1]
                         : `اختيار رقم ${correctAnswer}`;
 
-                    answerKeyRowsHtml += `
-                        <tr>
-                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;font-weight:bold;">${idx + 1}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;">${q.question}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;color:#0f5132;font-weight:bold;background:#e8f5e9;">✅ ${correctOptText}</td>
-                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;">${qGrade}</td>
-                        </tr>
+                    questionNumCellsHtml += `
+                        <th style="padding:8px 10px;border:1px solid #dee2e6;text-align:center;min-width:70px;">
+                            ${idx + 1}
+                        </th>
+                    `;
+
+                    correctAnswerCellsHtml += `
+                        <td style="padding:8px 10px;border:1px solid #dee2e6;text-align:center;color:#0f5132;font-weight:bold;background:#e8f5e9;min-width:110px;">
+                            ✅ ${correctOptText}
+                        </td>
                     `;
 
                     return `
@@ -1666,19 +1680,24 @@
                         <h4 style="margin:0 0 12px 0;color:#0a58ca;border-bottom:2px solid #0a58ca;padding-bottom:6px;">
                             🔑 مفتاح الإجابات (Answer Key):
                         </h4>
-                        <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;">
-                            <thead>
-                                <tr style="background:#eef4ff;color:#0a58ca;">
-                                    <th style="padding:8px;border:1px solid #dee2e6;width:60px;">#</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;">السؤال</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;">الإجابة الصحيحة</th>
-                                    <th style="padding:8px;border:1px solid #dee2e6;width:90px;">الدرجة</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${answerKeyRowsHtml}
-                            </tbody>
-                        </table>
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;">
+                                <tbody>
+                                    <tr style="background:#eef4ff;color:#0a58ca;font-weight:bold;">
+                                        <th style="padding:8px 12px;border:1px solid #dee2e6;text-align:right;background:#dbeafe;white-space:nowrap;">
+                                            رقم السؤال
+                                        </th>
+                                        ${questionNumCellsHtml}
+                                    </tr>
+                                    <tr>
+                                        <th style="padding:8px 12px;border:1px solid #dee2e6;text-align:right;background:#f8f9fa;color:#0f5132;white-space:nowrap;">
+                                            الإجابة الصحيحة
+                                        </th>
+                                        ${correctAnswerCellsHtml}
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 `;
 
