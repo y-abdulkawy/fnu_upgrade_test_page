@@ -964,6 +964,7 @@
             submitQuizWizard(currentQuizIndex, true);
         }
 
+//////////////////////////////////////////////////////////////
         function submitQuizWizard(globalIdx, isAuto = false) {
             const quiz  = window.LOADED_QUIZZES[globalIdx];
             const state = quizState[globalIdx];
@@ -976,8 +977,14 @@
                 return;
             }
 
+            // التقاط إجابة السؤال الحالي إن كان محدداً ولم يُضغط Save & Next بعد
+            const selectedCurrent = document.querySelector(`input[name="q_${state.current}"]:checked`);
+            if (selectedCurrent) {
+                state.answers[state.current] = parseInt(selectedCurrent.value, 10);
+            }
+
             const totalQuestions = quiz.questions.length;
-        
+
             if (!isAuto) {
                 const unanswered = totalQuestions - Object.keys(state.answers).length;
                 const msg = unanswered > 0
@@ -985,7 +992,7 @@
                     : `هل أنت متأكد من تسليم الكويز؟`;
                 if (!confirm(msg)) return;
             }
-        
+
             let earned = 0, total = 0, correctCount = 0;
             quiz.questions.forEach((q, i) => {
                 total += Number(q.grade) || 0;
@@ -1001,7 +1008,7 @@
 
             const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
             const nationalId  = currentUser?.user?.nationalId || currentUser?.nationalId || '';
-        
+
             const payload = {
                 studentName: studentName,
                 nationalId:  nationalId,
@@ -1014,10 +1021,10 @@
                 answers:      state.answers,
                 timeTakenSeconds: timeTaken
             };
-        
+
             const btn = document.querySelector('#quizMainArea .btn-success');
             if (btn) { btn.disabled = true; btn.innerText = 'جاري التسليم...'; }
-        
+
             apiCall('saveQuizAttempt', { payload }).then(res => {
                 if (!res || !res.success) {
                     alert('❌ ' + (res?.message || 'حدث خطأ أثناء حفظ النتيجة'));
@@ -1027,9 +1034,16 @@
                 stopCountdown();
 
                 const attemptNum = res.attemptNumber || (curAtt + 1);
+                quiz.attemptsCount = attemptNum;
+                quiz.earnedGrades = earned;
+                quiz.totalGrades = total;
+                if (maxAtt > 0) {
+                    quiz.remainingAttempts = Math.max(0, maxAtt - attemptNum);
+                    quiz.isLocked = attemptNum >= maxAtt;
+                }
+
                 try {
-                    const cache = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]');
-                    cache.push({
+                    const record = {
                         nationalId: nationalId,
                         courseName: quiz.courseName,
                         quizTitle: quiz.quizTitle,
@@ -1038,16 +1052,18 @@
                         earned: earned,
                         total: total,
                         percentage: percentage.toFixed(1) + '%',
-                        timeTakenSeconds: timeTaken
-                    });
-                    sessionStorage.setItem('QUIZ_ATTEMPTS_CACHE', JSON.stringify(cache));
+                        timeTakenSeconds: timeTaken,
+                        answers: { ...(state.answers || {}) }
+                    };
+                    const sCache = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]');
+                    sCache.push(record);
+                    sessionStorage.setItem('QUIZ_ATTEMPTS_CACHE', JSON.stringify(sCache));
+
+                    const lCache = JSON.parse(localStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]');
+                    lCache.push(record);
+                    localStorage.setItem('QUIZ_ATTEMPTS_CACHE', JSON.stringify(lCache));
                 } catch (_) {}
-                quiz.attemptsCount = attemptNum;
-                if (maxAtt > 0) {
-                    quiz.remainingAttempts = Math.max(0, maxAtt - attemptNum);
-                    quiz.isLocked = attemptNum >= maxAtt;
-                }
-        
+
                 const typeLabel = quiz.quizType === 'training' ? 'محاولة التدريب' : 'الاسنمنت';
                 const attemptLine = maxAtt > 0 ? `${attemptNum} من ${maxAtt}` : `${attemptNum}`;
 
