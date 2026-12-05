@@ -1223,67 +1223,138 @@
             new bootstrap.Modal(document.getElementById('quizDetailsModal')).show();
         }
         // الدالة الجديدة للرسم البياني
-        async function showQuizStats(quizTitle, courseName) {
-            document.getElementById('statsModalTitle').innerText = "📊 تحليل إجابات: " + quizTitle;
-            const container = document.getElementById('chartsContainer');
-            container.innerHTML = '<div class="col-12 text-center py-5"><h4>⏳ جاري حساب الإحصائيات ورسم المخططات...</h4></div>';
+        /////////////////////////////////////////
 
+        async function showQuizStats(quizTitle, courseName) {
+            document.getElementById('statsModalTitle').innerText = "📊 تقرير تفصيلي وتحليل إجابات: " + quizTitle;
+            const container = document.getElementById('chartsContainer');
+            container.innerHTML = '<div class="col-12 text-center py-5"><h4>⏳ جاري حساب النسب وتجهيز التقرير...</h4></div>';
+        
             const statsModal = new bootstrap.Modal(document.getElementById('statsModal'));
             statsModal.show();
-
-            // طلب الإحصائيات والإجابات الصح من السيرفر
+        
             const res = await apiCall('getQuizDetailsForDoctor', { quizTitle: quizTitle, courseName: courseName });
-
-            if (!res.success) {
-                container.innerHTML = `<div class="col-12 text-center text-danger"><h5>❌ خطأ: ${res.message}</h5></div>`;
+        
+            if (!res || !res.success) {
+                container.innerHTML = `<div class="col-12 text-center text-danger"><h5>❌ خطأ: ${res?.message || 'تعذر جلب البيانات'}</h5></div>`;
                 return;
             }
-
-            container.innerHTML = '';
-            const qStats = res.stats;
+        
+            const qStats = res.stats || {};
             const correctAnswers = res.correctAnswers || [];
-
-            if (Object.keys(qStats).length === 0) {
+            const questionsMeta = res.questions || res.quizQuestions || [];
+        
+            const qKeys = Object.keys(qStats);
+            if (qKeys.length === 0) {
                 container.innerHTML = '<div class="col-12 text-center text-muted py-5"><h5>لم يقم أي طالب بحل هذا الكويز بعد.</h5></div>';
                 return;
             }
-
-            for (const qIdx in qStats) {
-                const stat = qStats[qIdx];
-                const correctOptNum = correctAnswers[qIdx] ? String(correctAnswers[qIdx]) : "1";
-
+        
+            container.innerHTML = '';
+        
+            qKeys.forEach((qIdx) => {
+                const stat = qStats[qIdx] || { total: 0, options: {} };
+                const idxNum = parseInt(qIdx, 10);
+                const qMeta = questionsMeta[idxNum] || {};
+        
+                const questionText =
+                    qMeta.question ||
+                    qMeta.text ||
+                    stat.question ||
+                    `السؤال رقم ${idxNum + 1}`;
+        
+                const optionTexts = [
+                    qMeta.opt1 || qMeta.options?.[0] || 'الاختيار 1',
+                    qMeta.opt2 || qMeta.options?.[1] || 'الاختيار 2',
+                    qMeta.opt3 || qMeta.options?.[2] || 'الاختيار 3',
+                    qMeta.opt4 || qMeta.options?.[3] || 'الاختيار 4'
+                ];
+        
+                const correctOptNum = String(
+                    correctAnswers[idxNum] ?? qMeta.correctAnswer ?? stat.correctAnswer ?? "1"
+                ).trim();
+        
+                const totalAnswers = Number(stat.total) || 0;
+                const counts = ['1', '2', '3', '4'].map(optKey => Number(stat.options?.[optKey]) || 0);
+                const percentages = counts.map(cnt =>
+                    totalAnswers > 0 ? ((cnt / totalAnswers) * 100).toFixed(1) : '0.0'
+                );
+        
+                const optionsReportHtml = ['1', '2', '3', '4'].map((optKey, i) => {
+                    const isCorrect = optKey === correctOptNum;
+                    const count = counts[i];
+                    const pct = percentages[i];
+                    const optLabel = optionTexts[i];
+        
+                    const rowClass = isCorrect
+                        ? 'bg-success bg-opacity-10 border-success text-success fw-bold'
+                        : 'bg-light border-secondary-subtle text-dark';
+        
+                    return `
+                        <div class="p-2 mb-2 rounded border ${rowClass}">
+                            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                                <div>
+                                    <span>${isCorrect ? '✅' : '•'} <strong>اختيار ${optKey}:</strong> ${optLabel}</span>
+                                    ${isCorrect ? '<span class="badge bg-success ms-2">الإجابة الصحيحة</span>' : ''}
+                                </div>
+                                <div class="text-nowrap">
+                                    <span class="badge ${isCorrect ? 'bg-success' : 'bg-secondary'}">${pct}%</span>
+                                    <small class="text-muted ms-1">(${count} طالب)</small>
+                                </div>
+                            </div>
+                            <div class="progress mt-2" style="height: 7px;">
+                                <div class="progress-bar ${isCorrect ? 'bg-success' : 'bg-primary'}"
+                                     role="progressbar"
+                                     style="width: ${pct}%;"
+                                     aria-valuenow="${pct}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+        
                 const chartDivId = `chart_${qIdx}`;
                 container.innerHTML += `
-                    <div class="col-md-6">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-header bg-light fw-bold">
-                                السؤال رقم ${parseInt(qIdx) + 1} (عدد الإجابات: ${stat.total})
+                    <div class="col-12">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <span class="fw-bold text-primary">س${idxNum + 1}: ${questionText}</span>
+                                <span class="badge bg-dark">إجمالي الإجابات: ${totalAnswers}</span>
                             </div>
                             <div class="card-body">
-                                <canvas id="${chartDivId}" style="max-height: 250px;"></canvas>
+                                <div class="row g-4 align-items-center">
+                                    <div class="col-lg-7">
+                                        ${optionsReportHtml}
+                                    </div>
+                                    <div class="col-lg-5">
+                                        <canvas id="${chartDivId}" style="max-height: 240px;"></canvas>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 `;
-
+        
                 setTimeout(() => {
-                    const ctx = document.getElementById(chartDivId).getContext('2d');
-
-                    // تجهيز الألوان (الإجابة الصح خضراء)
-                    const bgColors = ['1', '2', '3', '4'].map(opt => {
-                        return opt === correctOptNum ? 'rgba(25, 135, 84, 0.8)' : 'rgba(13, 110, 253, 0.4)';
-                    });
-                    const borderColors = ['1', '2', '3', '4'].map(opt => {
-                        return opt === correctOptNum ? 'rgba(25, 135, 84, 1)' : 'rgba(13, 110, 253, 1)';
-                    });
-
+                    const canvasEl = document.getElementById(chartDivId);
+                    if (!canvasEl) return;
+                    const ctx = canvasEl.getContext('2d');
+        
+                    const bgColors = ['1', '2', '3', '4'].map(opt =>
+                        opt === correctOptNum ? 'rgba(25, 135, 84, 0.85)' : 'rgba(13, 110, 253, 0.45)'
+                    );
+                    const borderColors = ['1', '2', '3', '4'].map(opt =>
+                        opt === correctOptNum ? 'rgba(25, 135, 84, 1)' : 'rgba(13, 110, 253, 1)'
+                    );
+        
                     new Chart(ctx, {
                         type: 'bar',
                         data: {
                             labels: ['اختيار 1', 'اختيار 2', 'اختيار 3', 'اختيار 4'],
                             datasets: [{
-                                label: 'عدد الطلاب',
-                                data: [stat.options["1"], stat.options["2"], stat.options["3"], stat.options["4"]],
+                                label: 'نسبة الاختيار (%)',
+                                data: percentages.map(Number),
                                 backgroundColor: bgColors,
                                 borderColor: borderColors,
                                 borderWidth: 1
@@ -1297,20 +1368,27 @@
                                 tooltip: {
                                     callbacks: {
                                         label: function(context) {
-                                            let label = context.dataset.label || '';
-                                            if (label) { label += ': '; }
-                                            if (context.parsed.y !== null) { label += context.parsed.y; }
-                                            return label;
+                                            const i = context.dataIndex;
+                                            return `${percentages[i]}% (${counts[i]} من ${totalAnswers})`;
                                         }
                                     }
                                 }
                             },
-                            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100,
+                                    ticks: {
+                                        callback: function(value) { return value + '%'; }
+                                    }
+                                }
+                            }
                         }
                     });
                 }, 100);
-            }
+            });
         }
+        ////////////////////////////////////////
 
         function exportModalTableToExcel() {
             const table = document.getElementById('detailedResultsTable');
