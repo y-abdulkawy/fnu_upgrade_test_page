@@ -90,29 +90,106 @@
             btn.classList.add('active');
         }
         // تجهيز بيانات التقرير للطباعة
+
+
+
+        // الحصول على بيانات الطالب بأمان
+        const activeUser = (typeof currentUser !== 'undefined' && currentUser)
+            ? currentUser
+            : (() => {
+                try {
+                    return JSON.parse(
+                        sessionStorage.getItem('currentUser') ||
+                        sessionStorage.getItem('studentUser') ||
+                        localStorage.getItem('currentUser') ||
+                        localStorage.getItem('studentUser') ||
+                        'null'
+                    );
+                } catch (_) {
+                    return null;
+                }
+            })();
+
+        // تجهيز بيانات التقرير للطباعة
         const reportData = {
-            studentName: currentUser.fullName,
-            nationalId: currentUser.nationalId,
-            courseName: quiz.courseName,
-            doctorName: quiz.doctorName,
-            quizTitle: quiz.quizTitle,
+            studentName: (activeUser && (activeUser.fullName || activeUser.name)) || 'طالب',
+            nationalId: (activeUser && activeUser.nationalId) || '',
+            courseName: quiz.courseName || '',
+            doctorName: quiz.doctorName || '',
+            quizTitle: quiz.quizTitle || '',
             earnedGrades: earnedGrades,
             totalGrades: totalGrades,
-            percentage: percentage.toFixed(1),
+            percentage: Number(percentage || 0).toFixed(1),
             correctCount: correctCount,
             totalQuestions: totalQuestions,
-            attemptText: maxAtt > 0 ? `${attemptNum} من ${maxAtt}` : `${attemptNum}`
+            attemptText: (typeof maxAtt !== 'undefined' && maxAtt > 0) ? `${attemptNum} من ${maxAtt}` : `${attemptNum || 1}`
         };
-        
+
         // إظهار زر طباعة النتيجة كـ PDF داخل البطاقة
         if (card) {
-            card.style.opacity = '1'; // إبقاء البطاقة واضحة لزر الطباعة
+            card.style.opacity = '1';
+            const oldBtn = card.querySelector('.print-quiz-pdf-btn');
+            if (oldBtn) oldBtn.remove();
+
             const printBtn = document.createElement('button');
             printBtn.type = 'button';
+            printBtn.className = 'print-quiz-pdf-btn';
             printBtn.innerHTML = '🖨️ حفظ / طباعة النتيجة (PDF)';
             printBtn.style.cssText = 'margin-top:15px; padding:12px 20px; background:#16a34a; color:#fff; border:none; border-radius:8px; font-size:16px; font-weight:bold; cursor:pointer; width:100%;';
             printBtn.onclick = () => printQuizResultPDF(reportData);
             card.appendChild(printBtn);
+        }
+
+        // دالة الطباعة / حفظ كـ PDF (تعمل عبر نافذة الطباعة أو طباعة الصفحة مباشرة كاحتياط)
+        function printQuizResultPDF(data) {
+            const htmlContent = `
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>نتيجة الكويز - ${data.quizTitle}</title>
+                    <style>
+                        body { font-family: Arial, Tahoma, sans-serif; padding: 30px; color: #111; background: #fff; }
+                        .box { max-width: 700px; margin: 0 auto; border: 2px solid #16a34a; border-radius: 12px; padding: 25px; }
+                        h2 { color: #16a34a; margin-top: 0; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; }
+                        .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e5e7eb; font-size: 16px; }
+                        .label { font-weight: bold; color: #374151; }
+                        .score { font-size: 20px; font-weight: bold; color: #15803d; }
+                        @media print { body { padding: 0; } .box { border: none; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="box">
+                        <h2>📄 تقرير نتيجة الكويز</h2>
+                        <div class="row"><span class="label">اسم الطالب:</span><span>${data.studentName}</span></div>
+                        <div class="row"><span class="label">الرقم القومي:</span><span>${data.nationalId}</span></div>
+                        <div class="row"><span class="label">المقرر:</span><span>${data.courseName}</span></div>
+                        <div class="row"><span class="label">الدكتور:</span><span>${data.doctorName}</span></div>
+                        <div class="row"><span class="label">عنوان الكويز:</span><span>${data.quizTitle}</span></div>
+                        <div class="row"><span class="label">رقم المحاولة:</span><span>${data.attemptText}</span></div>
+                        <div class="row"><span class="label">الإجابات الصحيحة:</span><span>${data.correctCount} من ${data.totalQuestions}</span></div>
+                        <div class="row"><span class="label">الدرجة:</span><span class="score">${data.earnedGrades} / ${data.totalGrades} (${data.percentage}%)</span></div>
+                    </div>
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                            }, 250);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `;
+
+            const printWin = window.open('', '_blank', 'width=800,height=650');
+            if (printWin && printWin.document) {
+                printWin.document.open();
+                printWin.document.write(htmlContent);
+                printWin.document.close();
+            } else {
+                // لو المتصفح منع فتح نافذة منبثقة، نفتح حوار الطباعة المباشر
+                window.print();
+            }
         }
     </script>
 
