@@ -1172,7 +1172,8 @@
                 return;
             }
 
-            const isFlagged = state.flags[state.current] ? true : false;
+            const isFlagged = state.flags && state.flags[state.current] ? true : false;
+            const isLastQuestion = state.current === quiz.questions.length - 1;
 
             let questionsHtml = quiz.questions.map((q, i) => `
                 <div class="question-block ${i === state.current ? 'active' : ''}" id="qblock_${i}">
@@ -1200,13 +1201,37 @@
                         <button type="button" class="btn ${isFlagged ? 'btn-warning' : 'btn-outline-warning'} fw-bold" onclick="toggleFlag(${state.current})">
                             🚩 ${isFlagged ? 'Unflag' : 'Flag'}
                         </button>
-                        <button type="button" class="btn btn-info fw-bold text-white" onclick="saveCurrentAnswer()">💾 Save</button>
                     </div>
                     <div>
-                        <button type="button" class="btn btn-primary fw-bold" id="next_btn" onclick="nextQuestion()" style="visibility: ${state.current === quiz.questions.length - 1 ? 'hidden' : 'visible'}">Next ➡️</button>
-                        <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(currentQuizIndex, false)">🚀 Submit</button>                    </div>
+                        <button type="button" class="btn btn-primary fw-bold" id="save_next_btn" onclick="saveAndNext()">
+                            ${isLastQuestion ? '💾 Save' : '💾 Save & Next ➡️'}
+                        </button>
+                        <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(currentQuizIndex, false)">🚀 Submit</button>
+                    </div>
                 </div>
             `;
+        }
+
+        function saveAndNext() {
+            const state = quizState[currentQuizIndex];
+            const currentQ = state.current;
+            const totalQuestions = window.LOADED_QUIZZES[currentQuizIndex].questions.length;
+            const selectedOption = document.querySelector(`input[name="q_${currentQ}"]:checked`);
+
+            if (selectedOption) {
+                state.answers[currentQ] = parseInt(selectedOption.value);
+            }
+
+            if (currentQ < totalQuestions - 1) {
+                state.current++;
+                renderQuizView();
+            } else {
+                if (!selectedOption) {
+                    alert("⚠️ يرجى اختيار إجابة أولاً.");
+                    return;
+                }
+                renderQuizView();
+            }
         }
 
         function updateQuizUI() {
