@@ -1324,73 +1324,111 @@
             renderQuizView(); 
         }
 
+
+        /////////////////////////////////////////////
+
+
         function printQuizResult() {
-            const quiz = window.LOADED_QUIZZES[currentQuizIndex];
-            const state = quizState[currentQuizIndex];
-            if (!quiz || !state) return;
-
-            const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
-            const studentNationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
-            
-            let correctCount = 0, totalGrades = 0, earnedGrades = 0;
-            quiz.questions.forEach((q, idx) => {
-                totalGrades += Number(q.grade) || 0;
-                if (state.answers[idx] !== undefined && parseInt(state.answers[idx], 10) === parseInt(q.correctAnswer, 10)) {
-                    correctCount++;
-                    earnedGrades += Number(q.grade) || 0;
+            try {
+                const quiz = window.LOADED_QUIZZES?.[currentQuizIndex];
+                const state = quizState?.[currentQuizIndex];
+                if (!quiz || !state) {
+                    alert('⚠️ لا توجد بيانات نتيجة متاحة للطباعة.');
+                    return;
                 }
-            });
-            const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
-
-            let printContent = `
-                <html dir="rtl" lang="ar"><head><title>نتيجة كويز - ${quiz.quizTitle}</title>
-                    <style>
-                        body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 20px; background: #fff; color: #000; }
-                        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0d6efd; padding-bottom: 10px; }
-                        .header h2 { margin: 0 0 5px 0; color: #0d6efd; }
-                        .info { margin-bottom: 20px; font-size: 16px; background: #f8f9fa; padding: 15px; border-radius: 8px; }
-                        .grade-box { font-size: 20px; font-weight: bold; color: #198754; margin: 20px 0; text-align: center; border: 2px solid #198754; padding: 15px; border-radius: 8px; background: #e8f5e9; }
-                        .question-box { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px; page-break-inside: avoid; }
-                        .q-text { font-weight: bold; margin-bottom: 10px; font-size: 16px; }
-                        .answer { margin: 5px 0; font-size: 15px; padding: 5px; border-radius: 4px; }
-                        .correct { color: #198754; background: #e8f5e9; font-weight: bold; }
-                        .wrong { color: #dc3545; background: #f8d7da; font-weight: bold; }
-                        .neutral { color: #333; }
-                    </style></head><body>
-                    <div class="header"><h2>جامعة الفيوم الأهلية</h2><h4>تقرير نتيجة الكويز</h4></div>
-                    <div class="info">
-                        <p><strong>الطالب:</strong> ${studentName}</p>
-                        <p><strong>الرقم القومي:</strong> ${studentNationalId}</p>
-                        <p><strong>المقرر:</strong> ${quiz.courseName}</p>
-                        <p><strong>عنوان الكويز:</strong> ${quiz.quizTitle}</p>
-                    </div>
-                    <div class="grade-box">الدرجة: ${earnedGrades} / ${totalGrades} (${percentage.toFixed(1)}%)</div>
-                    <h3>تفاصيل الإجابات:</h3>`;
-
-            quiz.questions.forEach((q, idx) => {
-                const studentAnswer = state.answers[idx]; const correctAnswer = q.correctAnswer;
-                printContent += `<div class="question-box"><div class="q-text">${idx + 1}. ${q.question}</div>`;
-                q.options.forEach((opt, oIdx) => {
-                    const optNum = oIdx + 1; let className = "neutral"; let icon = "";
-                    if (optNum === correctAnswer) { className = "correct"; icon = "✅ "; } 
-                    else if (optNum === parseInt(studentAnswer, 10) && parseInt(studentAnswer, 10) !== correctAnswer) { className = "wrong"; icon = "❌ "; }
-                    printContent += `<div class="answer ${className}">${icon}${opt}</div>`;
+        
+                const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
+                const studentNationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
+        
+                let correctCount = 0, totalGrades = 0, earnedGrades = 0;
+                quiz.questions.forEach((q, idx) => {
+                    const qGrade = Number(q.grade) || 0;
+                    totalGrades += qGrade;
+                    if (state.answers[idx] !== undefined && parseInt(state.answers[idx], 10) === parseInt(q.correctAnswer, 10)) {
+                        correctCount++;
+                        earnedGrades += qGrade;
+                    }
                 });
-                printContent += `</div>`;
-            });
-
-            printContent += `</body></html>`;
-            const printWindow = window.open('', '_blank');
-            if (printWindow && printWindow.document) {
-                printWindow.document.write(printContent);
-                printWindow.document.close();
-                printWindow.focus();
-                setTimeout(() => { printWindow.print(); }, 500);
-            } else {
+                const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
+        
+                const questionsRowsHtml = quiz.questions.map((q, idx) => {
+                    const studentAnswer = parseInt(state.answers[idx], 10);
+                    const correctAnswer = parseInt(q.correctAnswer, 10);
+                    const optsHtml = (q.options || []).map((opt, oIdx) => {
+                        const optNum = oIdx + 1;
+                        let style = 'color:#333;';
+                        let prefix = '';
+                        if (optNum === correctAnswer) {
+                            style = 'color:#198754;background:#e8f5e9;font-weight:bold;';
+                            prefix = '✅ ';
+                        } else if (optNum === studentAnswer && studentAnswer !== correctAnswer) {
+                            style = 'color:#dc3545;background:#f8d7da;font-weight:bold;';
+                            prefix = '❌ ';
+                        }
+                        return `<div style="margin:4px 0;padding:5px;border-radius:4px;${style}">${prefix}${opt}</div>`;
+                    }).join('');
+        
+                    return `
+                        <div style="border:1px solid #ccc;padding:12px;margin-bottom:12px;border-radius:8px;break-inside:avoid;">
+                            <div style="font-weight:bold;margin-bottom:8px;">${idx + 1}. ${q.question}</div>
+                            ${optsHtml}
+                        </div>
+                    `;
+                }).join('');
+        
+                let printContainer = document.getElementById('quizPrintOverlay');
+                if (!printContainer) {
+                    printContainer = document.createElement('div');
+                    printContainer.id = 'quizPrintOverlay';
+                    document.body.appendChild(printContainer);
+                }
+        
+                let printStyle = document.getElementById('quizPrintStyle');
+                if (!printStyle) {
+                    printStyle = document.createElement('style');
+                    printStyle.id = 'quizPrintStyle';
+                    printStyle.textContent = `
+                        #quizPrintOverlay { display: none; }
+                        @media print {
+                            body > *:not(#quizPrintOverlay) { display: none !important; }
+                            #quizPrintOverlay {
+                                display: block !important;
+                                direction: rtl;
+                                font-family: 'Segoe UI', Tahoma, sans-serif;
+                                padding: 20px;
+                                color: #000;
+                                background: #fff;
+                            }
+                        }
+                    `;
+                    document.head.appendChild(printStyle);
+                }
+        
+                printContainer.innerHTML = `
+                    <div style="text-align:center;margin-bottom:18px;border-bottom:2px solid #0d6efd;padding-bottom:10px;">
+                        <h2 style="margin:0 0 5px 0;color:#0d6efd;">جامعة الفيوم الأهلية</h2>
+                        <h4 style="margin:0;">تقرير نتيجة الكويز</h4>
+                    </div>
+                    <div style="margin-bottom:18px;font-size:15px;background:#f8f9fa;padding:12px;border-radius:8px;">
+                        <p style="margin:4px 0;"><strong>الطالب:</strong> ${studentName}</p>
+                        <p style="margin:4px 0;"><strong>الرقم القومي:</strong> ${studentNationalId}</p>
+                        <p style="margin:4px 0;"><strong>المقرر:</strong> ${quiz.courseName || ''}</p>
+                        <p style="margin:4px 0;"><strong>عنوان الكويز:</strong> ${quiz.quizTitle || ''}</p>
+                        <p style="margin:4px 0;"><strong>الإجابات الصحيحة:</strong> ${correctCount} من ${quiz.questions.length}</p>
+                    </div>
+                    <div style="font-size:19px;font-weight:bold;color:#198754;margin:16px 0;text-align:center;border:2px solid #198754;padding:12px;border-radius:8px;background:#e8f5e9;">
+                        الدرجة: ${earnedGrades} / ${totalGrades} (${percentage.toFixed(1)}%)
+                    </div>
+                    <h4 style="margin-bottom:10px;">تفاصيل الإجابات:</h4>
+                    ${questionsRowsHtml}
+                `;
+        
                 window.print();
+            } catch (err) {
+                alert('❌ تعذر فتح نافذة الطباعة: ' + (err?.message || err));
             }
         }
-
+                
         // ---------------- البروفايل ----------------
         function loadProfileTab() {}
 
