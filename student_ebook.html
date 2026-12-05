@@ -72,6 +72,10 @@
         .question-block { display: none; }
         .question-block.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* تنسيقات قسم المفضلة */
+        .fav-question-card { border: 1px solid #e9ecef; border-right: 4px solid #ffc107; border-radius: 12px; background: #fff; transition: 0.2s; }
+        .fav-question-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
     </style>
 </head>
 <body>
@@ -232,6 +236,11 @@
                     <button class="nav-link" id="quizzes-tab" data-bs-toggle="tab" data-bs-target="#quizzes-pane" type="button" role="tab" onclick="loadStudentQuizzes()">📝 الكويزات</button>
                 </li>
                 <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="favorites-tab" data-bs-toggle="tab" data-bs-target="#favorites-pane" type="button" role="tab" onclick="renderFavoritesSection()">
+                        ⭐ المفضلة <span class="badge bg-warning text-dark ms-1" id="favoritesCountBadge">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
                     <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-pane" type="button" role="tab" onclick="loadProfileTab()">👤 بياناتي</button>
                 </li>
             </ul>
@@ -291,7 +300,33 @@
                     </div>
                 </div>
 
-                <!-- 3. تاب بياناتي -->
+                <!-- 3. تاب المفضلة -->
+                <div class="tab-pane fade" id="favorites-pane" role="tabpanel">
+                    <div class="main-card p-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                            <div>
+                                <h5 class="fw-bold text-warning-emphasis mb-1">⭐ الأسئلة المفضلة للمراجعة</h5>
+                                <small class="text-muted">اجمع الأسئلة المهمة من أي كويز أو تدريب وراجعها أو اختبر نفسك فيها</small>
+                            </div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <select id="favCourseFilter" class="form-select form-select-sm" style="width: auto;" onchange="renderFavoritesSection()">
+                                    <option value="">كل المقررات</option>
+                                </select>
+                                <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" id="startFavPracticeBtn" onclick="startFavoritesPractice()">
+                                    🎯 بدء مراجعة الأسئلة المفضلة
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm fw-bold" id="clearFavBtn" onclick="clearAllFavorites()">
+                                    🗑️ مسح الكل
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="favoritesListContainer"></div>
+                        <div id="favoritesPracticeArea" class="mt-4 d-none"></div>
+                    </div>
+                </div>
+
+                <!-- 4. تاب بياناتي -->
                 <div class="tab-pane fade" id="profile-pane" role="tabpanel">
                     <div class="main-card p-4 text-center">
                         <h5 class="fw-bold text-primary mb-4">⚙️ بياناتي الشخصية</h5>
@@ -442,7 +477,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const PAGE_CODE_SIGNATURE = 'student_portal_v2026_12_05_fixed';
+        const PAGE_CODE_SIGNATURE = 'student_portal_v2026_12_06_fav';
 
         (function applyBuildVersionColor() {
             let hash = 0;
@@ -462,8 +497,12 @@
         let LAST_TRAINING_HISTORY = [];
         let currentQuizTimer = null;
         let currentQuizStartTime = null;
+        let favPracticeQuestions = [];
 
-        window.onload = function() { loadProgramCoursesFromServer(); };
+        window.onload = function() {
+            loadProgramCoursesFromServer();
+            updateFavoritesBadge();
+        };
 
         async function apiCall(action, params) {
             try {
@@ -758,6 +797,8 @@
             document.getElementById('stuWelcome').innerText = `أهلاً بك، ${user.fullName}`;
             document.getElementById('stuDetails').innerText = `${user.level} - الكيمياء والميكروبيولوجي`;
             document.getElementById('stuHoursBadge').innerText = `إجمالي الساعات: ${user.totalHours || 0} ساعة`;
+            updateFavoritesBadge();
+            renderFavoritesSection();
             loadStudentCoursesList();
         }
 
@@ -812,6 +853,273 @@
                 }
             } catch(e) {}
             return `<a href="${fileUrl}" target="_blank" class="btn btn-sm btn-primary">📖 فتح المقرر</a>`;
+        }
+
+        // ---------------- ميزة المفضلة ----------------
+        function getFavoritesStorageKey() {
+            const natId = currentUser?.user?.nationalId || currentUser?.nationalId || 'guest';
+            return `fnu_fav_questions_${natId}`;
+        }
+
+        function getFavoriteQuestions() {
+            try {
+                const raw = localStorage.getItem(getFavoritesStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveFavoriteQuestions(list) {
+            localStorage.setItem(getFavoritesStorageKey(), JSON.stringify(list));
+            updateFavoritesBadge();
+        }
+
+        function updateFavoritesBadge() {
+            const badge = document.getElementById('favoritesCountBadge');
+            if (badge) {
+                badge.innerText = getFavoriteQuestions().length;
+            }
+        }
+
+        function buildQuestionFavId(courseName, quizTitle, qIndex, questionText) {
+            const cleanText = String(questionText || '').trim().slice(0, 80);
+            return `${courseName || ''}__${quizTitle || ''}__${qIndex}__${cleanText}`;
+        }
+
+        function isQuestionFavorite(favId) {
+            return getFavoriteQuestions().some(item => item.id === favId);
+        }
+
+        function toggleFavoriteQuestion(questionObj) {
+            const favs = getFavoriteQuestions();
+            const idx = favs.findIndex(item => item.id === questionObj.id);
+
+            let added = false;
+            if (idx > -1) {
+                favs.splice(idx, 1);
+            } else {
+                favs.push({
+                    ...questionObj,
+                    savedAt: new Date().toISOString()
+                });
+                added = true;
+            }
+
+            saveFavoriteQuestions(favs);
+            renderFavoritesSection();
+            return added;
+        }
+
+        function onToggleFavClick(btnElement, qIndex) {
+            if (currentQuizIndex < 0) return;
+            const quiz = window.LOADED_QUIZZES?.[currentQuizIndex];
+            const q = quiz?.questions?.[qIndex];
+            if (!quiz || !q) return;
+
+            const favId = buildQuestionFavId(quiz.courseName, quiz.quizTitle, qIndex, q.question);
+            const normalizedOptions = Array.isArray(q.options)
+                ? q.options
+                : [q.opt1, q.opt2, q.opt3, q.opt4].filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+
+            const added = toggleFavoriteQuestion({
+                id: favId,
+                courseName: quiz.courseName || '',
+                quizTitle: quiz.quizTitle || '',
+                doctorName: quiz.doctorName || '',
+                questionIndex: qIndex,
+                question: q.question || '',
+                options: normalizedOptions,
+                correctAnswer: q.correctAnswer,
+                grade: Number(q.grade) || 1
+            });
+
+            if (btnElement) {
+                btnElement.className = `btn btn-sm ${added ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning fw-bold'}`;
+                btnElement.innerText = added ? '★ في المفضلة' : '☆ أضف للمفضلة';
+            }
+        }
+
+        function removeFavoriteById(favId) {
+            const favs = getFavoriteQuestions().filter(item => item.id !== favId);
+            saveFavoriteQuestions(favs);
+            renderFavoritesSection();
+        }
+
+        function clearAllFavorites() {
+            const favs = getFavoriteQuestions();
+            if (favs.length === 0) return;
+            if (!confirm('هل أنت متأكد من حذف جميع الأسئلة من المفضلة؟')) return;
+            saveFavoriteQuestions([]);
+            const practiceArea = document.getElementById('favoritesPracticeArea');
+            if (practiceArea) {
+                practiceArea.classList.add('d-none');
+                practiceArea.innerHTML = '';
+            }
+            renderFavoritesSection();
+        }
+
+        function renderFavoritesSection() {
+            updateFavoritesBadge();
+            const container = document.getElementById('favoritesListContainer');
+            const filterSelect = document.getElementById('favCourseFilter');
+            const practiceBtn = document.getElementById('startFavPracticeBtn');
+            const clearBtn = document.getElementById('clearFavBtn');
+            if (!container) return;
+
+            const allFavs = getFavoriteQuestions();
+
+            if (filterSelect) {
+                const currentFilter = filterSelect.value;
+                const courses = Array.from(new Set(allFavs.map(item => item.courseName).filter(Boolean)));
+                filterSelect.innerHTML = '<option value="">كل المقررات</option>' +
+                    courses.map(c => `<option value="${escapeJs(c)}">${c}</option>`).join('');
+                if (courses.includes(currentFilter)) {
+                    filterSelect.value = currentFilter;
+                }
+            }
+
+            const selectedCourse = filterSelect ? filterSelect.value : '';
+            const filteredFavs = selectedCourse
+                ? allFavs.filter(item => item.courseName === selectedCourse)
+                : allFavs;
+
+            if (practiceBtn) practiceBtn.disabled = filteredFavs.length === 0;
+            if (clearBtn) clearBtn.disabled = allFavs.length === 0;
+
+            if (filteredFavs.length === 0) {
+                container.innerHTML = `
+                    <div class="alert alert-info text-center my-3">
+                        ⭐ لا توجد أسئلة محفوظة في المفضلة بعد. أثناء حل أي كويز أو تدريب، اضغط على زر <strong>«☆ أضف للمفضلة»</strong> لحفظ السؤال ومراجعته هنا.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredFavs.map((item, idx) => {
+                const correctIdx = resolveCorrectOptionIndex(item);
+                const correctText = (Array.isArray(item.options) && !isNaN(correctIdx) && item.options[correctIdx - 1])
+                    ? item.options[correctIdx - 1]
+                    : `الاختيار ${correctIdx || 1}`;
+
+                const optsHtml = (item.options || []).map((opt, oIdx) => {
+                    const isCorrect = (oIdx + 1) === correctIdx;
+                    return `
+                        <div class="p-2 mb-1 rounded border ${isCorrect ? 'bg-success-subtle border-success fw-bold text-success-emphasis' : 'bg-light'}">
+                            ${oIdx + 1}. ${opt} ${isCorrect ? '<span class="badge bg-success ms-1">الإجابة الصحيحة</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="fav-question-card p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-primary me-1">${item.courseName || 'مقرر'}</span>
+                                <span class="badge bg-secondary me-1">${item.quizTitle || 'كويز'}</span>
+                                <span class="badge bg-dark">${item.grade || 1} درجات</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="removeFavoriteById('${escapeJs(item.id)}')">
+                                ❌ إزالة من المفضلة
+                            </button>
+                        </div>
+                        <p class="fw-bold fs-6 mb-2">${idx + 1}. ${item.question}</p>
+                        <div>${optsHtml}</div>
+                        <div class="small text-muted mt-2">💡 الإجابة المعتمدة: <strong class="text-success">${correctText}</strong></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startFavoritesPractice() {
+            const filterSelect = document.getElementById('favCourseFilter');
+            const selectedCourse = filterSelect ? filterSelect.value : '';
+            const allFavs = getFavoriteQuestions();
+            const list = selectedCourse
+                ? allFavs.filter(item => item.courseName === selectedCourse)
+                : allFavs;
+
+            if (!list || list.length === 0) {
+                return alert('⚠️ لا توجد أسئلة في المفضلة لبدء المراجعة.');
+            }
+
+            favPracticeQuestions = list;
+            const practiceArea = document.getElementById('favoritesPracticeArea');
+            if (!practiceArea) return;
+
+            practiceArea.classList.remove('d-none');
+            practiceArea.innerHTML = `
+                <div class="card border-warning shadow-sm">
+                    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center fw-bold">
+                        <span>🎯 وضع مراجعة الأسئلة المفضلة (${list.length} سؤال)</span>
+                        <button type="button" class="btn btn-sm btn-dark" onclick="closeFavoritesPractice()">إغلاق المراجعة</button>
+                    </div>
+                    <div class="card-body">
+                        <form id="favPracticeForm" onsubmit="gradeFavoritesPractice(event)">
+                            ${list.map((q, qIdx) => `
+                                <div class="p-3 mb-3 border rounded bg-light">
+                                    <div class="mb-2">
+                                        <span class="badge bg-primary">${q.courseName || ''}</span>
+                                        <span class="badge bg-secondary">${q.quizTitle || ''}</span>
+                                    </div>
+                                    <p class="fw-bold mb-2">${qIdx + 1}. ${q.question}</p>
+                                    ${(q.options || []).map((opt, oIdx) => `
+                                        <div class="form-check mb-1">
+                                            <input class="form-check-input" type="radio" name="fav_q_${qIdx}" value="${oIdx + 1}" id="fav_opt_${qIdx}_${oIdx}">
+                                            <label class="form-check-label" for="fav_opt_${qIdx}_${oIdx}" style="cursor:pointer;">${opt}</label>
+                                        </div>
+                                    `).join('')}
+                                    <div id="fav_feedback_${qIdx}" class="mt-2 small"></div>
+                                </div>
+                            `).join('')}
+                            <button type="submit" class="btn btn-success fw-bold w-100">✅ تصحيح المراجعة وعرض الإجابات</button>
+                        </form>
+                        <div id="favPracticeSummary" class="alert alert-success mt-3 d-none"></div>
+                    </div>
+                </div>
+            `;
+            practiceArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function closeFavoritesPractice() {
+            const practiceArea = document.getElementById('favoritesPracticeArea');
+            if (practiceArea) {
+                practiceArea.classList.add('d-none');
+                practiceArea.innerHTML = '';
+            }
+        }
+
+        function gradeFavoritesPractice(e) {
+            e.preventDefault();
+            if (!Array.isArray(favPracticeQuestions) || favPracticeQuestions.length === 0) return;
+
+            let correctCount = 0;
+            favPracticeQuestions.forEach((q, idx) => {
+                const checked = document.querySelector(`input[name="fav_q_${idx}"]:checked`);
+                const studentAns = checked ? parseInt(checked.value, 10) : NaN;
+                const correctAns = resolveCorrectOptionIndex(q);
+                const isRight = !isNaN(studentAns) && !isNaN(correctAns) && studentAns === correctAns;
+                if (isRight) correctCount++;
+
+                const correctText = (Array.isArray(q.options) && !isNaN(correctAns) && q.options[correctAns - 1])
+                    ? q.options[correctAns - 1]
+                    : `الاختيار ${correctAns || 1}`;
+
+                const fb = document.getElementById(`fav_feedback_${idx}`);
+                if (fb) {
+                    fb.innerHTML = isRight
+                        ? `<span class="text-success fw-bold">✅ إجابة صحيحة!</span>`
+                        : `<span class="text-danger fw-bold">❌ إجابة غير صحيحة — الصحيحة: ${correctText}</span>`;
+                }
+            });
+
+            const summary = document.getElementById('favPracticeSummary');
+            if (summary) {
+                const pct = ((correctCount / favPracticeQuestions.length) * 100).toFixed(1);
+                summary.classList.remove('d-none');
+                summary.innerHTML = `📊 نتيجة مراجعة المفضلة: <strong>${correctCount} من ${favPracticeQuestions.length}</strong> (${pct}%)`;
+            }
         }
 
         // ---------------- الكويزات ----------------
@@ -1523,23 +1831,35 @@
             const isFlagged = state.flags && state.flags[state.current] ? true : false;
             const isLastQuestion = state.current === quiz.questions.length - 1;
 
-            let questionsHtml = quiz.questions.map((q, i) => `
-                <div class="question-block ${i === state.current ? 'active' : ''}" id="qblock_${i}">
-                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
-                        <h5 class="fw-bold text-success mb-0">${quiz.quizTitle}</h5>
-                        <span class="badge bg-secondary">${quiz.courseName} - د. ${quiz.doctorName}</span>
-                    </div>
-                    <p class="fw-bold fs-5 mb-3">${i + 1}. ${q.question} <span class="badge bg-dark float-end">${q.grade} درجات</span></p>
-                    <div class="options-container">
-                        ${q.options.map((opt, oIdx) => `
-                            <div class="form-check mb-2 p-3 bg-light rounded border">
-                                <input class="form-check-input ms-2" type="radio" name="q_${i}" value="${oIdx + 1}" id="opt_${i}_${oIdx}" ${state.answers[i] === (oIdx + 1) ? 'checked' : ''}>
-                                <label class="form-check-label w-100" for="opt_${i}_${oIdx}" style="cursor:pointer;">${opt}</label>
+            let questionsHtml = quiz.questions.map((q, i) => {
+                const favId = buildQuestionFavId(quiz.courseName, quiz.quizTitle, i, q.question);
+                const isFav = isQuestionFavorite(favId);
+
+                return `
+                    <div class="question-block ${i === state.current ? 'active' : ''}" id="qblock_${i}">
+                        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
+                            <h5 class="fw-bold text-success mb-0">${quiz.quizTitle}</h5>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-secondary">${quiz.courseName} - د. ${quiz.doctorName}</span>
+                                <button type="button"
+                                        class="btn btn-sm ${isFav ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning fw-bold'}"
+                                        onclick="onToggleFavClick(this, ${i})">
+                                    ${isFav ? '★ في المفضلة' : '☆ أضف للمفضلة'}
+                                </button>
                             </div>
-                        `).join('')}
+                        </div>
+                        <p class="fw-bold fs-5 mb-3">${i + 1}. ${q.question} <span class="badge bg-dark float-end">${q.grade} درجات</span></p>
+                        <div class="options-container">
+                            ${q.options.map((opt, oIdx) => `
+                                <div class="form-check mb-2 p-3 bg-light rounded border">
+                                    <input class="form-check-input ms-2" type="radio" name="q_${i}" value="${oIdx + 1}" id="opt_${i}_${oIdx}" ${state.answers[i] === (oIdx + 1) ? 'checked' : ''}>
+                                    <label class="form-check-label w-100" for="opt_${i}_${oIdx}" style="cursor:pointer;">${opt}</label>
+                                </div>
+                            `).join('')}
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             mainArea.innerHTML = `
                 <div id="questions_area">${questionsHtml}</div>
@@ -1827,7 +2147,11 @@
         }
 
         function logout() {
-            currentUser = null; document.getElementById('loginNationalId').value = ''; document.getElementById('preRegNationalId').value = ''; showScreen('homeScreen');
+            currentUser = null;
+            document.getElementById('loginNationalId').value = '';
+            document.getElementById('preRegNationalId').value = '';
+            updateFavoritesBadge();
+            showScreen('homeScreen');
         }
     </script>
 </body>
