@@ -246,12 +246,6 @@
                 </div>
 
                 <!-- 2. تاب الكويزات -->
-
-
-
-
-                <!-- 2. تاب الكويزات -->
-                <!-- 2. تاب الكويزات -->
                 <div class="tab-pane fade" id="quizzes-pane" role="tabpanel">
                     <!-- كتالوج المقررات والكويزات -->
                     <div id="quizzesCatalogContainer">
@@ -271,7 +265,6 @@
                         <div class="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded shadow-sm">
                             <button class="btn btn-outline-secondary fw-bold" onclick="backToQuizzesCatalog()">⬅️ العودة للكويزات</button>
                             <h5 class="fw-bold text-success mb-0" id="activeQuizTitleHeader"></h5>
-                            <!-- 👇 جديد: العداد التنازلي -->
                             <span id="countdownDisplay" class="badge bg-warning text-dark fs-6 d-none">⏱️ 00:00</span>
                         </div>
 
@@ -297,15 +290,6 @@
                         لا توجد كويزات متاحة حالياً.
                     </div>
                 </div>
-
-
-
-
-
-
-
-
-
                 
                 <!-- 3. تاب بياناتي -->
                 <div class="tab-pane fade" id="profile-pane" role="tabpanel">
@@ -425,6 +409,7 @@
             </div>
         </div>
     </div>
+
     <!-- Modal: سجل محاولات التدريب -->
     <div class="modal fade" id="trainingHistoryModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -454,6 +439,7 @@
             </div>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const API_URL = 'https://fnuebook-api-test.yma00.workers.dev/'; 
@@ -815,19 +801,19 @@
         }
 
         // ---------------- الكويزات ----------------
-       function loadStudentQuizzes() {
-        const catalog = document.getElementById('quizzesCatalogContainer');
-        const contentArea = document.getElementById('quizContentArea');
-        const noQuizzesMsg = document.getElementById('noQuizzesMsg');
-        const dropdown = document.getElementById('courseSelectDropdown');
+        function loadStudentQuizzes() {
+            const catalog = document.getElementById('quizzesCatalogContainer');
+            const contentArea = document.getElementById('quizContentArea');
+            const noQuizzesMsg = document.getElementById('noQuizzesMsg');
+            const dropdown = document.getElementById('courseSelectDropdown');
+            
+            catalog.classList.remove('d-none');
+            contentArea.classList.add('d-none');
+            noQuizzesMsg.classList.add('d-none');
+            dropdown.innerHTML = '<option value="">-- جاري التحميل --</option>';
+            document.getElementById('courseQuizzesList').innerHTML = '';
         
-        catalog.classList.remove('d-none');
-        contentArea.classList.add('d-none');
-        noQuizzesMsg.classList.add('d-none');
-        dropdown.innerHTML = '<option value="">-- جاري التحميل --</option>';
-        document.getElementById('courseQuizzesList').innerHTML = '';
-    
-        apiCall('fetchQuizzesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
+            apiCall('fetchQuizzesForStudent', { nationalId: currentUser.user.nationalId }).then(res => {
                 if (!res.success || res.quizzes.length === 0) { 
                     dropdown.innerHTML = '<option value="">لا توجد كويزات</option>';
                     noQuizzesMsg.classList.remove('d-none');
@@ -839,7 +825,6 @@
                 
                 const uniqueCourses = new Set();
                 res.quizzes.forEach((quiz, idx) => {
-                    // flags موجودة أصلاً في الكود بتاعك
                     quizState[idx] = { current: 0, answers: {}, flags: {} };
                     uniqueCourses.add(quiz.courseName);
                 });
@@ -855,20 +840,12 @@
                 }
             });
         }
-        // دالة عرض الكويزات بناءً على المقرر المختار
- 
-        // دالة الدخول للكويز
+
         function selectQuiz(quizIndex) {
             currentQuizIndex = quizIndex;
-            
-            // إخفاء الكتالوج وإظهار شاشة الكويز
             document.getElementById('quizzesCatalogContainer').classList.add('d-none');
             document.getElementById('quizContentArea').classList.remove('d-none');
-            
-            // تحديث العنوان
             document.getElementById('activeQuizTitleHeader').innerText = window.LOADED_QUIZZES[quizIndex].quizTitle;
-            
-            // رسم الكويز
             renderQuizView();
         }
                 
@@ -883,7 +860,6 @@
                 return;
             }
         
-            // جلب الكويزات الخاصة بالمقرر
             const quizzes = window.LOADED_QUIZZES
                 .map((q, idx) => ({ ...q, _globalIdx: idx }))
                 .filter(q => q.courseName === courseName);
@@ -905,7 +881,12 @@
             const quiz = window.LOADED_QUIZZES[globalIdx];
             if (!quiz) return;
         
-            // التحقق من الإتاحة (حماية إضافية)
+            const maxAtt = parseInt(quiz.maxAttempts, 10) || 0;
+            const attCount = parseInt(quiz.attemptsCount, 10) || 0;
+            if (quiz.isLocked || (maxAtt > 0 && attCount >= maxAtt)) {
+                return alert('🔒 لقد استنفدت الحد الأقصى للمحاولات المسموحة لهذا الكويز.');
+            }
+
             const code = quiz.availability?.code;
             if (code === 'already_attempted') return alert('⚠️ لقد سلّمت هذا الكويز مسبقاً.');
             if (code === 'not_started')   return alert('⏳ الكويز لم يبدأ بعد.');
@@ -915,25 +896,18 @@
             quizState[globalIdx] = quizState[globalIdx] || { current: 0, answers: {}, flags: {} };
             currentQuizStartTime = Date.now();
         
-            // شغل العداد لو اسنمنت محدد بمدة
-            const qType = String(quiz.quizType || '').trim().toLowerCase();
             const mins = parseInt(quiz.durationMinutes, 10) || 0;
-            
-       //     if (qType === 'assignment' && mins > 0) {
-            if ( mins > 0) {
-
+            if (mins > 0) {
                 startCountdown(mins * 60);
             } else {
                 stopCountdown();
             }
                     
-            // عرض واجهة الكويز (نفس منطق الكود الحالي)
             document.getElementById('quizzesCatalogContainer').classList.add('d-none');
             document.getElementById('quizContentArea').classList.remove('d-none');
             document.getElementById('activeQuizTitleHeader').innerText = quiz.quizTitle;
         
-            // استخدم الدوال الموجودة عندك لعرض الشبكة والأسئلة
-        renderQuizView();
+            renderQuizView();
         }
         
         // ======== العداد التنازلي ========
@@ -974,14 +948,23 @@
         
         function autoSubmitCurrentQuiz() {
             if (currentQuizIndex < 0) return;
-            submitQuizWizard(currentQuizIndex, true); // true = auto (بدون تأكيد)
+            submitQuizWizard(currentQuizIndex, true);
         }
+
         function submitQuizWizard(globalIdx, isAuto = false) {
             const quiz  = window.LOADED_QUIZZES[globalIdx];
             const state = quizState[globalIdx];
+            if (!quiz || !state) return;
+
+            const maxAtt = parseInt(quiz.maxAttempts, 10) || 0;
+            const curAtt = parseInt(quiz.attemptsCount, 10) || 0;
+            if (quiz.isLocked || (maxAtt > 0 && curAtt >= maxAtt)) {
+                alert('🔒 لقد استنفدت الحد الأقصى للمحاولات المسموحة لهذا الكويز.');
+                return;
+            }
+
             const totalQuestions = quiz.questions.length;
         
-            // تأكيد التسليم (إلا لو auto)
             if (!isAuto) {
                 const unanswered = totalQuestions - Object.keys(state.answers).length;
                 const msg = unanswered > 0
@@ -990,22 +973,25 @@
                 if (!confirm(msg)) return;
             }
         
-            // حساب الدرجات
-            let earned = 0, total = 0;
+            let earned = 0, total = 0, correctCount = 0;
             quiz.questions.forEach((q, i) => {
-                total += q.grade;
-                if (state.answers[i] !== undefined && parseInt(state.answers[i]) === q.correctAnswer) {
-                    earned += q.grade;
+                total += Number(q.grade) || 0;
+                if (state.answers[i] !== undefined && parseInt(state.answers[i], 10) === parseInt(q.correctAnswer, 10)) {
+                    correctCount++;
+                    earned += Number(q.grade) || 0;
                 }
             });
             const percentage = total > 0 ? (earned / total) * 100 : 0;
             const timeTaken  = currentQuizStartTime
                 ? Math.floor((Date.now() - currentQuizStartTime) / 1000)
                 : 0;
+
+            const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
+            const nationalId  = currentUser?.user?.nationalId || currentUser?.nationalId || '';
         
             const payload = {
-                studentName: currentUser.user.fullName,
-                nationalId:  currentUser.user.nationalId,
+                studentName: studentName,
+                nationalId:  nationalId,
                 courseName:  quiz.courseName,
                 doctorName:  quiz.doctorName,
                 quizTitle:   quiz.quizTitle,
@@ -1016,31 +1002,57 @@
                 timeTakenSeconds: timeTaken
             };
         
-            const btn = document.querySelector(`#quiz_card_${globalIdx} .submit-quiz-btn`);
+            const btn = document.querySelector('#quizMainArea .btn-success');
             if (btn) { btn.disabled = true; btn.innerText = 'جاري التسليم...'; }
         
             apiCall('saveQuizAttempt', { payload }).then(res => {
-                if (!res.success) {
-                    alert('❌ ' + res.message);
-                    if (btn) { btn.disabled = false; btn.innerText = '🚀 تسليم الكويز'; }
+                if (!res || !res.success) {
+                    alert('❌ ' + (res?.message || 'حدث خطأ أثناء حفظ النتيجة'));
+                    if (btn) { btn.disabled = false; btn.innerText = '🚀 Submit'; }
                     return;
                 }
                 stopCountdown();
+
+                const attemptNum = res.attemptNumber || (curAtt + 1);
+                quiz.attemptsCount = attemptNum;
+                if (maxAtt > 0) {
+                    quiz.remainingAttempts = Math.max(0, maxAtt - attemptNum);
+                    quiz.isLocked = attemptNum >= maxAtt;
+                }
         
                 const typeLabel = quiz.quizType === 'training' ? 'محاولة التدريب' : 'الاسنمنت';
+                const attemptLine = maxAtt > 0 ? `${attemptNum} من ${maxAtt}` : `${attemptNum}`;
+
                 alert(
                     `✅ تم حفظ ${typeLabel}!\n\n` +
                     `النتيجة: ${earned} / ${total} (${percentage.toFixed(1)}%)\n` +
-                    (quiz.quizType === 'training' ? `المحاولة رقم: ${res.attemptNumber}` : '')
+                    `المحاولة رقم: ${attemptLine}`
                 );
-        
-                backToQuizzesCatalog();
-                // إعادة تحميل لتحديث الحالة (محاولات التدريب + حالة الاسنمنت)
-                loadStudentQuizzes();
+
+                const mainArea = document.getElementById('quizMainArea');
+                if (mainArea) {
+                    mainArea.innerHTML = `
+                        <div id="quiz_submitted_${globalIdx}" class="text-center py-4">
+                            <div class="alert alert-success fs-5 fw-bold">
+                                ✅ تم حفظ ${typeLabel} بنجاح!
+                            </div>
+                            <p class="fs-5 mb-2"><strong>النتيجة:</strong> ${earned} / ${total} (${percentage.toFixed(1)}%)</p>
+                            <p class="text-muted mb-2"><strong>إجابات صحيحة:</strong> ${correctCount} من ${totalQuestions}</p>
+                            <p class="text-muted mb-4"><strong>المحاولة:</strong> ${attemptLine}</p>
+                            <button type="button" class="btn btn-success btn-lg fw-bold w-100 mb-3" onclick="printQuizResult()">
+                                🖨️ طباعة / حفظ النتيجة (PDF)
+                            </button>
+                            <button type="button" class="btn btn-outline-primary fw-bold w-100" onclick="backToQuizzesCatalog(); loadStudentQuizzes();">
+                                ⬅️ العودة لقائمة الكويزات وتحديث المحاولات
+                            </button>
+                        </div>
+                    `;
+                }
+            }).catch(() => {
+                alert('❌ تعذر الاتصال بالسيرفر أثناء حفظ النتيجة.');
+                if (btn) { btn.disabled = false; btn.innerText = '🚀 Submit'; }
             });
         }
-
-        
         
         function renderQuizCard(q) {
             const isTraining = q.quizType === 'training';
@@ -1051,15 +1063,26 @@
             const bestBadge = (isTraining && q.bestPercentage)
                 ? `<span class="badge bg-success">أفضل نتيجة: ${q.bestPercentage}</span>`
                 : '';
+
+            const maxAtt = parseInt(q.maxAttempts, 10) || 0;
+            const attCount = parseInt(q.attemptsCount, 10) || 0;
+            const remAtt = maxAtt > 0
+                ? (typeof q.remainingAttempts === 'number' ? q.remainingAttempts : Math.max(0, maxAtt - attCount))
+                : -1;
+
+            const attemptsBadge = maxAtt > 0
+                ? `<span class="badge ${remAtt === 0 ? 'bg-danger' : 'bg-secondary'}">🔁 ${attCount}/${maxAtt}</span>`
+                : `<span class="badge bg-light text-dark border">🔁 محاولات: ${attCount}</span>`;
         
-            // زر الأكشن حسب الحالة
             let actionBtn = '';
             const code = q.availability?.code || 'available';
-            if (code === 'available' || code === 'training') {
+            const isOutOfAttempts = Boolean(q.isLocked) || (maxAtt > 0 && attCount >= maxAtt);
+
+            if (isOutOfAttempts || code === 'already_attempted') {
+                actionBtn = `<button class="btn btn-secondary w-100 fw-bold" disabled>🔒 انتهت المحاولات</button>`;
+            } else if (code === 'available' || code === 'training') {
                 const label = isTraining ? '🚀 ابدأ التدريب' : '🚀 ابدأ الاسنمنت';
                 actionBtn = `<button class="btn btn-success w-100 fw-bold" onclick="startQuiz(${q._globalIdx})">${label}</button>`;
-            } else if (code === 'already_attempted') {
-                actionBtn = `<button class="btn btn-secondary w-100 fw-bold" disabled>✅ تم التسليم</button>`;
             } else if (code === 'not_started') {
                 actionBtn = `<button class="btn btn-outline-warning w-100 fw-bold" disabled>${q.availability.text}</button>`;
             } else if (code === 'expired') {
@@ -1068,10 +1091,9 @@
                 actionBtn = `<button class="btn btn-outline-secondary w-100 fw-bold" disabled>${q.availability?.text || 'غير متاح'}</button>`;
             }
         
-            // زر السجل (للتدريب اللي فيه محاولات)
-            const historyBtn = (isTraining && q.attemptsCount > 0)
+            const historyBtn = (isTraining && attCount > 0)
                 ? `<button class="btn btn-outline-info w-100 mt-2 fw-bold" onclick="showTrainingHistory('${escapeJs(q.courseName)}', '${escapeJs(q.quizTitle)}')">
-                        📜 سجل المحاولات (${q.attemptsCount})
+                        📜 سجل المحاولات (${attCount})
                    </button>`
                 : '';
         
@@ -1079,8 +1101,8 @@
                 <div class="col-md-6">
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                ${badge}
+                            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
+                                <div class="d-flex gap-1 flex-wrap">${badge} ${attemptsBadge}</div>
                                 ${bestBadge}
                             </div>
                             <h5 class="fw-bold text-primary mt-2">${q.quizTitle}</h5>
@@ -1094,11 +1116,10 @@
             `;
         }
         
-        // helper لتنظيف النصوص قبل حقنها في onclick
         function escapeJs(s) {
             return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
         }
-        // دالة العودة للكتالوج (القائمة المنسدلة)
+
         function backToQuizzesCatalog() {
             stopCountdown();
             currentQuizIndex = -1;
@@ -1107,6 +1128,7 @@
             document.getElementById('quizContentArea').classList.add('d-none');
             document.getElementById('quizzesCatalogContainer').classList.remove('d-none');
         }
+
         function showTrainingHistory(courseName, quizTitle) {
             apiCall('getStudentQuizHistory', {
                 nationalId: currentUser.user.nationalId,
@@ -1266,15 +1288,11 @@
 
         function saveCurrentAnswer() {
             const currentQ = quizState[currentQuizIndex].current;
-            // بندور على الاختيار اللي الطالب داس عليه
             const selectedOption = document.querySelector(`input[name="q_${currentQ}"]:checked`);
             
             if (selectedOption) {
-                // بنحفظ الإجابة
                 quizState[currentQuizIndex].answers[currentQ] = parseInt(selectedOption.value);
-                // بنحدث الشبكة عشان السؤال يتلون بالأخضر
                 updateQuizUI(); 
-                // ممكن نغير شكل الزرار شوية عشان يطمن
                 event.target.classList.add('btn-success');
                 event.target.classList.remove('btn-info');
                 setTimeout(() => {
@@ -1290,14 +1308,14 @@
             const state = quizState[currentQuizIndex];
             if (!state.flags) state.flags = {};
             state.flags[index] = !state.flags[index];
-            renderQuizView(); // Re-render to update button state and colors
+            renderQuizView();
         }
         
         function nextQuestion() { 
             const state = quizState[currentQuizIndex];
             if (state.current < window.LOADED_QUIZZES[currentQuizIndex].questions.length - 1) { 
                 state.current++; 
-                renderQuizView(); // Re-render to update full UI
+                renderQuizView();
             } 
         }
         
@@ -1309,12 +1327,18 @@
         function printQuizResult() {
             const quiz = window.LOADED_QUIZZES[currentQuizIndex];
             const state = quizState[currentQuizIndex];
-            const studentName = currentUser.user.fullName;
+            if (!quiz || !state) return;
+
+            const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
+            const studentNationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
             
             let correctCount = 0, totalGrades = 0, earnedGrades = 0;
             quiz.questions.forEach((q, idx) => {
-                totalGrades += q.grade;
-                if (state.answers[idx] !== undefined && parseInt(state.answers[idx]) === q.correctAnswer) { correctCount++; earnedGrades += q.grade; }
+                totalGrades += Number(q.grade) || 0;
+                if (state.answers[idx] !== undefined && parseInt(state.answers[idx], 10) === parseInt(q.correctAnswer, 10)) {
+                    correctCount++;
+                    earnedGrades += Number(q.grade) || 0;
+                }
             });
             const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
 
@@ -1335,8 +1359,10 @@
                     </style></head><body>
                     <div class="header"><h2>جامعة الفيوم الأهلية</h2><h4>تقرير نتيجة الكويز</h4></div>
                     <div class="info">
-                        <p><strong>الطالب:</strong> ${studentName}</p><p><strong>الرقم القومي:</strong> ${currentUser.user.nationalId}</p>
-                        <p><strong>المقرر:</strong> ${quiz.courseName}</p><p><strong>عنوان الكويز:</strong> ${quiz.quizTitle}</p>
+                        <p><strong>الطالب:</strong> ${studentName}</p>
+                        <p><strong>الرقم القومي:</strong> ${studentNationalId}</p>
+                        <p><strong>المقرر:</strong> ${quiz.courseName}</p>
+                        <p><strong>عنوان الكويز:</strong> ${quiz.quizTitle}</p>
                     </div>
                     <div class="grade-box">الدرجة: ${earnedGrades} / ${totalGrades} (${percentage.toFixed(1)}%)</div>
                     <h3>تفاصيل الإجابات:</h3>`;
@@ -1347,7 +1373,7 @@
                 q.options.forEach((opt, oIdx) => {
                     const optNum = oIdx + 1; let className = "neutral"; let icon = "";
                     if (optNum === correctAnswer) { className = "correct"; icon = "✅ "; } 
-                    else if (optNum === parseInt(studentAnswer) && studentAnswer !== correctAnswer) { className = "wrong"; icon = "❌ "; }
+                    else if (optNum === parseInt(studentAnswer, 10) && parseInt(studentAnswer, 10) !== correctAnswer) { className = "wrong"; icon = "❌ "; }
                     printContent += `<div class="answer ${className}">${icon}${opt}</div>`;
                 });
                 printContent += `</div>`;
@@ -1355,10 +1381,14 @@
 
             printContent += `</body></html>`;
             const printWindow = window.open('', '_blank');
-            printWindow.document.write(printContent);
-            printWindow.document.close();
-            printWindow.focus();
-            setTimeout(() => { printWindow.print(); }, 500);
+            if (printWindow && printWindow.document) {
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                printWindow.focus();
+                setTimeout(() => { printWindow.print(); }, 500);
+            } else {
+                window.print();
+            }
         }
 
         // ---------------- البروفايل ----------------
@@ -1438,3 +1468,6 @@
     </script>
 </body>
 </html>
+```[cite: 2]
+
+تأكد من حفظ هذا الملف في صفحة الكويزات (وليس في غلاف التبويبات الذي يحتوي على الكتاب الإلكتروني وGPA)، وجرّب التسليم والطباعة بعده.
