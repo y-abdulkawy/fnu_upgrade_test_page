@@ -1159,20 +1159,23 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////      
         let LAST_TRAINING_HISTORY = [];
-        
+
         function showTrainingHistory(courseName, quizTitle, globalIdx = -1) {
             const nationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
             const quizObj = (globalIdx >= 0 && window.LOADED_QUIZZES?.[globalIdx])
                 ? window.LOADED_QUIZZES[globalIdx]
                 : (window.LOADED_QUIZZES || []).find(q => q.quizTitle === quizTitle && q.courseName === courseName) || {};
         
+            const matchItem = (item) =>
+                String(item.nationalId || '') === String(nationalId) &&
+                String(item.quizTitle || '').trim() === String(quizTitle || '').trim() &&
+                String(item.courseName || '').trim() === String(courseName || '').trim();
+        
             let localSaved = [];
             try {
-                localSaved = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]').filter(
-                    item => String(item.nationalId) === String(nationalId) &&
-                            String(item.quizTitle) === String(quizTitle) &&
-                            String(item.courseName) === String(courseName)
-                );
+                const fromSession = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]').filter(matchItem);
+                const fromLocal = JSON.parse(localStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]').filter(matchItem);
+                localSaved = fromLocal.length >= fromSession.length ? fromLocal : fromSession;
             } catch (_) {
                 localSaved = [];
             }
@@ -1184,21 +1187,27 @@
             }).then(res => {
                 let attempts = (res && res.success && Array.isArray(res.attempts)) ? res.attempts : [];
         
-                // 1) استخدام المحاولات المحفوظة في الجلسة الحالية إذا لم يرجع السيرفر شيئاً
+                // 1) استخدام المحاولات المحفوظة محلياً إذا لم يرجع السيرفر محاولات
                 if (attempts.length === 0 && localSaved.length > 0) {
                     attempts = localSaved;
                 }
         
-                // 2) حل احتياطي إذا كان الكارت يظهر محاولات مسجلة (مثل 1/10) أو أفضل نتيجة
+                // 2) حل احتياطي إذا كان الكارت يظهر محاولات مسجلة (مثل 2/10) أو أفضل نتيجة
                 const cardAttempts = parseInt(quizObj.attemptsCount, 10) || 0;
                 if (attempts.length === 0 && (cardAttempts > 0 || quizObj.bestPercentage)) {
                     const countToShow = Math.max(1, cardAttempts);
+                    const fallbackPct = quizObj.bestPercentage
+                        ? String(quizObj.bestPercentage).includes('%')
+                            ? String(quizObj.bestPercentage)
+                            : `${quizObj.bestPercentage}%`
+                        : '0%';
+        
                     attempts = Array.from({ length: countToShow }, (_, i) => ({
                         attemptNumber: i + 1,
                         timestamp: 'مسجلة في السجل',
                         earned: quizObj.earnedGrades ?? '-',
                         total: quizObj.totalGrades ?? '-',
-                        percentage: quizObj.bestPercentage || '0%',
+                        percentage: fallbackPct,
                         timeTakenSeconds: 0
                     }));
                 }
@@ -1257,7 +1266,7 @@
                 new bootstrap.Modal(document.getElementById('trainingHistoryModal')).show();
             });
         }
-        
+/////////////////////////////////////////////////////
         function printAttemptRow(rowIndex, courseName, quizTitle) {
             const attempt = LAST_TRAINING_HISTORY[rowIndex];
             if (!attempt) return;
