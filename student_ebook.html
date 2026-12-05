@@ -928,9 +928,7 @@
             document.getElementById('activeQuizTitleHeader').innerText = quiz.quizTitle;
         
             // استخدم الدوال الموجودة عندك لعرض الشبكة والأسئلة
-            if (typeof renderQuizGrid === 'function')      renderQuizGrid(globalIdx);
-            if (typeof renderQuizQuestions === 'function') renderQuizQuestions(globalIdx);
-            if (typeof updateQuizUI === 'function')        updateQuizUI(globalIdx);
+        renderQuizView();
         }
         
         // ======== العداد التنازلي ========
