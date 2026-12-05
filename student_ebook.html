@@ -1027,6 +1027,21 @@
                 stopCountdown();
 
                 const attemptNum = res.attemptNumber || (curAtt + 1);
+                try {
+                    const cache = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]');
+                    cache.push({
+                        nationalId: nationalId,
+                        courseName: quiz.courseName,
+                        quizTitle: quiz.quizTitle,
+                        attemptNumber: attemptNum,
+                        timestamp: new Date().toLocaleString('ar-EG'),
+                        earned: earned,
+                        total: total,
+                        percentage: percentage.toFixed(1) + '%',
+                        timeTakenSeconds: timeTaken
+                    });
+                    sessionStorage.setItem('QUIZ_ATTEMPTS_CACHE', JSON.stringify(cache));
+                } catch (_) {}
                 quiz.attemptsCount = attemptNum;
                 if (maxAtt > 0) {
                     quiz.remainingAttempts = Math.max(0, maxAtt - attemptNum);
@@ -1142,8 +1157,7 @@
             document.getElementById('quizzesCatalogContainer').classList.remove('d-none');
         }
 
-////////////////////////////////////////////////////////////////////////////////////////////////
-
+////////////////////////////////////////////////////////////////////////////////////////////////      
         let LAST_TRAINING_HISTORY = [];
         
         function showTrainingHistory(courseName, quizTitle, globalIdx = -1) {
@@ -1152,6 +1166,17 @@
                 ? window.LOADED_QUIZZES[globalIdx]
                 : (window.LOADED_QUIZZES || []).find(q => q.quizTitle === quizTitle && q.courseName === courseName) || {};
         
+            let localSaved = [];
+            try {
+                localSaved = JSON.parse(sessionStorage.getItem('QUIZ_ATTEMPTS_CACHE') || '[]').filter(
+                    item => String(item.nationalId) === String(nationalId) &&
+                            String(item.quizTitle) === String(quizTitle) &&
+                            String(item.courseName) === String(courseName)
+                );
+            } catch (_) {
+                localSaved = [];
+            }
+        
             apiCall('getStudentQuizHistory', {
                 nationalId: nationalId,
                 quizTitle: quizTitle,
@@ -1159,16 +1184,23 @@
             }).then(res => {
                 let attempts = (res && res.success && Array.isArray(res.attempts)) ? res.attempts : [];
         
-                // حل احتياطي إذا أرجع السيرفر مصفوفة فارغة رغم وجود محاولة مسجلة في الكارت
-                if (attempts.length === 0 && (parseInt(quizObj.attemptsCount, 10) > 0 || quizObj.bestPercentage)) {
-                    attempts = [{
-                        attemptNumber: parseInt(quizObj.attemptsCount, 10) || 1,
-                        timestamp: 'مسجلة مسبقاً',
+                // 1) استخدام المحاولات المحفوظة في الجلسة الحالية إذا لم يرجع السيرفر شيئاً
+                if (attempts.length === 0 && localSaved.length > 0) {
+                    attempts = localSaved;
+                }
+        
+                // 2) حل احتياطي إذا كان الكارت يظهر محاولات مسجلة (مثل 1/10) أو أفضل نتيجة
+                const cardAttempts = parseInt(quizObj.attemptsCount, 10) || 0;
+                if (attempts.length === 0 && (cardAttempts > 0 || quizObj.bestPercentage)) {
+                    const countToShow = Math.max(1, cardAttempts);
+                    attempts = Array.from({ length: countToShow }, (_, i) => ({
+                        attemptNumber: i + 1,
+                        timestamp: 'مسجلة في السجل',
                         earned: quizObj.earnedGrades ?? '-',
                         total: quizObj.totalGrades ?? '-',
                         percentage: quizObj.bestPercentage || '0%',
                         timeTakenSeconds: 0
-                    }];
+                    }));
                 }
         
                 if (attempts.length === 0) {
@@ -1225,6 +1257,68 @@
                 new bootstrap.Modal(document.getElementById('trainingHistoryModal')).show();
             });
         }
+        
+        function printAttemptRow(rowIndex, courseName, quizTitle) {
+            const attempt = LAST_TRAINING_HISTORY[rowIndex];
+            if (!attempt) return;
+        
+            const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
+            const nationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
+            const secs = parseInt(attempt.timeTakenSeconds, 10) || 0;
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            const pctNum = parseFloat(String(attempt.percentage || '0').replace('%', '')) || 0;
+            const pctText = String(attempt.percentage || '').includes('%') ? attempt.percentage : `${pctNum.toFixed(1)}%`;
+        
+            let printContainer = document.getElementById('quizPrintOverlay');
+            if (!printContainer) {
+                printContainer = document.createElement('div');
+                printContainer.id = 'quizPrintOverlay';
+                document.body.appendChild(printContainer);
+            }
+        
+            let printStyle = document.getElementById('quizPrintStyle');
+            if (!printStyle) {
+                printStyle = document.createElement('style');
+                printStyle.id = 'quizPrintStyle';
+                printStyle.textContent = `
+                    #quizPrintOverlay { display: none; }
+                    @media print {
+                        body > *:not(#quizPrintOverlay) { display: none !important; }
+                        #quizPrintOverlay {
+                            display: block !important;
+                            direction: rtl;
+                            font-family: 'Segoe UI', Tahoma, sans-serif;
+                            padding: 24px;
+                            color: #000;
+                            background: #fff;
+                        }
+                    }
+                `;
+                document.head.appendChild(printStyle);
+            }
+        
+            printContainer.innerHTML = `
+                <div style="text-align:center;margin-bottom:20px;border-bottom:2px solid #0d6efd;padding-bottom:10px;">
+                    <h2 style="margin:0 0 6px 0;color:#0d6efd;">جامعة الفيوم الأهلية</h2>
+                    <h4 style="margin:0;">تقرير محاولة تدريب</h4>
+                </div>
+                <div style="background:#f8f9fa;padding:16px;border-radius:8px;font-size:16px;line-height:1.9;">
+                    <div><strong>الطالب:</strong> ${studentName}</div>
+                    <div><strong>الرقم القومي:</strong> ${nationalId}</div>
+                    <div><strong>المقرر:</strong> ${courseName}</div>
+                    <div><strong>عنوان الكويز:</strong> ${quizTitle}</div>
+                    <div><strong>رقم المحاولة:</strong> ${attempt.attemptNumber || (rowIndex + 1)}</div>
+                    <div><strong>التاريخ:</strong> ${attempt.timestamp || '-'}</div>
+                    <div><strong>الوقت المستغرق:</strong> ${m}د ${s}ث</div>
+                </div>
+                <div style="margin-top:20px;font-size:20px;font-weight:bold;color:#198754;text-align:center;border:2px solid #198754;padding:14px;border-radius:8px;background:#e8f5e9;">
+                    الدرجة: ${attempt.earned ?? '-'} / ${attempt.total ?? '-'} (${pctText})
+                </div>
+            `;
+        
+            window.print();
+        }        
 
         function printAttemptRow(rowIndex, courseName, quizTitle) {
             const attempt = LAST_TRAINING_HISTORY[rowIndex];
