@@ -1183,21 +1183,31 @@
             const [title, course] = quizKey.split("___");
             const quizResults = allDoctorResults.filter(r => r.quizTitle === title && r.courseName === course);
             const isTraining = quizResults[0]?.quizType === 'training';
-
+        
             document.getElementById('modalQuizTitle').innerHTML = `
                 ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
                 <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
             `;
-
+        
+            const studentAttemptCounter = {};
+        
             const tbody = document.getElementById('modalResultsBody');
-            tbody.innerHTML = quizResults.map((r, idx) => {
-                const attemptNum = r.attemptNumber ?? r.attempt ?? (idx + 1);
+            tbody.innerHTML = quizResults.map(r => {
+                const stuKey = String(r.nationalId || r.studentName || 'unknown').trim();
+                studentAttemptCounter[stuKey] = (studentAttemptCounter[stuKey] || 0) + 1;
+        
+                const attemptNum = (r.attemptNumber !== undefined && r.attemptNumber !== null && r.attemptNumber !== '')
+                    ? r.attemptNumber
+                    : (r.attempt !== undefined && r.attempt !== null && r.attempt !== '')
+                        ? r.attempt
+                        : studentAttemptCounter[stuKey];
+        
                 const answersHtml = r.answers && Object.keys(r.answers).length > 0
                     ? Object.keys(r.answers).map(qIdx =>
-                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx)+1}: ${r.answers[qIdx]}</span>`
+                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${r.answers[qIdx]}</span>`
                       ).join('')
                     : '<span class="text-muted">—</span>';
-
+        
                 return `
                     <tr>
                         <td><b>${r.studentName}</b></td>
@@ -1209,10 +1219,9 @@
                     </tr>
                 `;
             }).join('');
-
+        
             new bootstrap.Modal(document.getElementById('quizDetailsModal')).show();
         }
-
         // الدالة الجديدة للرسم البياني
         async function showQuizStats(quizTitle, courseName) {
             document.getElementById('statsModalTitle').innerText = "📊 تحليل إجابات: " + quizTitle;
