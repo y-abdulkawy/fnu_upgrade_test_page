@@ -443,7 +443,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // غيّر القيمة دي أو أضف لها علامة/رقم جديد مع كل تعديل وتحديث للكود
-        const PAGE_CODE_SIGNATURE = 'student_portal_v2026_12_05_01';
+        const PAGE_CODE_SIGNATURE = 'student_portal_v2026_12_05_02';
         
         (function applyBuildVersionColor() {
             let hash = 0;
@@ -1288,74 +1288,81 @@
             if (!attempt) return;
         
             const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
-            const nationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
+            const nationalId  = currentUser?.user?.nationalId || currentUser?.nationalId || '';
             const secs = parseInt(attempt.timeTakenSeconds, 10) || 0;
             const m = Math.floor(secs / 60);
             const s = secs % 60;
             const pctNum = parseFloat(String(attempt.percentage || '0').replace('%', '')) || 0;
             const pctText = String(attempt.percentage || '').includes('%') ? attempt.percentage : `${pctNum.toFixed(1)}%`;
-        
-            let printContainer = document.getElementById('quizPrintOverlay');
-            if (!printContainer) {
-                printContainer = document.createElement('div');
-                printContainer.id = 'quizPrintOverlay';
-                document.body.appendChild(printContainer);
-            }
-        
-            let printStyle = document.getElementById('quizPrintStyle');
-            if (!printStyle) {
-                printStyle = document.createElement('style');
-                printStyle.id = 'quizPrintStyle';
-                printStyle.textContent = `
-                    #quizPrintOverlay { display: none; }
-                    @media print {
-                        body > *:not(#quizPrintOverlay) { display: none !important; }
-                        #quizPrintOverlay {
-                            display: block !important;
-                            direction: rtl;
-                            font-family: 'Segoe UI', Tahoma, sans-serif;
-                            padding: 24px;
-                            color: #000;
-                            background: #fff;
-                        }
-                    }
-                `;
-                document.head.appendChild(printStyle);
-            }
-        
-            printContainer.innerHTML = `
-                <div style="text-align:center;margin-bottom:20px;border-bottom:2px solid #0d6efd;padding-bottom:10px;">
-                    <h2 style="margin:0 0 6px 0;color:#0d6efd;">جامعة الفيوم الأهلية</h2>
-                    <h4 style="margin:0;">تقرير محاولة تدريب</h4>
-                </div>
-                <div style="background:#f8f9fa;padding:16px;border-radius:8px;font-size:16px;line-height:1.9;">
-                    <div><strong>الطالب:</strong> ${studentName}</div>
-                    <div><strong>الرقم القومي:</strong> ${nationalId}</div>
-                    <div><strong>المقرر:</strong> ${courseName}</div>
-                    <div><strong>عنوان الكويز:</strong> ${quizTitle}</div>
-                    <div><strong>رقم المحاولة:</strong> ${attempt.attemptNumber || (rowIndex + 1)}</div>
-                    <div><strong>التاريخ:</strong> ${attempt.timestamp || '-'}</div>
-                    <div><strong>الوقت المستغرق:</strong> ${m}د ${s}ث</div>
-                </div>
-                <div style="margin-top:20px;font-size:20px;font-weight:bold;color:#198754;text-align:center;border:2px solid #198754;padding:14px;border-radius:8px;background:#e8f5e9;">
-                    الدرجة: ${attempt.earned ?? '-'} / ${attempt.total ?? '-'} (${pctText})
-                </div>
-            `;
-        
-            window.print();
-        }        
 
-        function printAttemptRow(rowIndex, courseName, quizTitle) {
-            const attempt = LAST_TRAINING_HISTORY[rowIndex];
-            if (!attempt) return;
-        
-            const studentName = currentUser?.user?.fullName || currentUser?.fullName || 'طالب';
-            const nationalId = currentUser?.user?.nationalId || currentUser?.nationalId || '';
-            const secs = parseInt(attempt.timeTakenSeconds, 10) || 0;
-            const m = Math.floor(secs / 60);
-            const s = secs % 60;
-            const pctNum = parseFloat(String(attempt.percentage || '0').replace('%', '')) || 0;
-            const pctText = String(attempt.percentage || '').includes('%') ? attempt.percentage : `${pctNum.toFixed(1)}%`;
+            const quizIdx = (window.LOADED_QUIZZES || []).findIndex(
+                q => String(q.quizTitle || '').trim() === String(quizTitle || '').trim() &&
+                     String(q.courseName || '').trim() === String(courseName || '').trim()
+            );
+            const quizObj = quizIdx >= 0 ? window.LOADED_QUIZZES[quizIdx] : null;
+
+            let savedAnswers = attempt.answers;
+            if (typeof savedAnswers === 'string') {
+                try { savedAnswers = JSON.parse(savedAnswers); } catch (_) { savedAnswers = null; }
+            }
+            if ((!savedAnswers || Object.keys(savedAnswers).length === 0) && quizIdx >= 0 && quizState?.[quizIdx]?.answers) {
+                savedAnswers = quizState[quizIdx].answers;
+            }
+            savedAnswers = savedAnswers || {};
+
+            let correctCount = 0;
+            let questionsRowsHtml = '';
+
+            if (quizObj && Array.isArray(quizObj.questions) && quizObj.questions.length > 0) {
+                questionsRowsHtml = `
+                    <h4 style="margin:20px 0 12px 0;color:#0d6efd;border-bottom:1px solid #dee2e6;padding-bottom:6px;">
+                        تفاصيل الأسئلة والاختيارات وتصحيح النتيجة:
+                    </h4>
+                ` + quizObj.questions.map((q, idx) => {
+                    const rawAns = savedAnswers[idx] ?? savedAnswers[String(idx)];
+                    const studentAns = (rawAns !== undefined && rawAns !== null && rawAns !== '') ? parseInt(rawAns, 10) : NaN;
+                    const correctAns = parseInt(q.correctAnswer, 10);
+                    const isRight    = !isNaN(studentAns) && studentAns === correctAns;
+                    const qGrade     = Number(q.grade) || 0;
+                    const gotGrade   = isRight ? qGrade : 0;
+                    if (isRight) correctCount++;
+
+                    const optsHtml = (q.options || []).map((opt, oIdx) => {
+                        const optNum = oIdx + 1;
+                        let boxStyle = 'color:#333;background:#fff;border:1px solid #e9ecef;';
+                        let badgeText = '';
+
+                        if (optNum === correctAns && optNum === studentAns) {
+                            boxStyle = 'color:#0f5132;background:#d1e7dd;border:1px solid #198754;font-weight:bold;';
+                            badgeText = ' — ✅ اختيارك (صحيح)';
+                        } else if (optNum === correctAns) {
+                            boxStyle = 'color:#0f5132;background:#e8f5e9;border:1px solid #198754;font-weight:bold;';
+                            badgeText = ' — ✅ الإجابة الصحيحة';
+                        } else if (optNum === studentAns) {
+                            boxStyle = 'color:#842029;background:#f8d7da;border:1px solid #dc3545;font-weight:bold;';
+                            badgeText = ' — ❌ اختيارك (خطأ)';
+                        }
+
+                        return `<div style="margin:5px 0;padding:7px 10px;border-radius:6px;${boxStyle}">${opt}${badgeText}</div>`;
+                    }).join('');
+
+                    const statusBadge = isNaN(studentAns)
+                        ? `<span style="color:#856404;background:#fff3cd;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">لم يُجب / غير مسجل (0 / ${qGrade})</span>`
+                        : isRight
+                            ? `<span style="color:#198754;background:#e8f5e9;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">صحيح (${gotGrade} / ${qGrade})</span>`
+                            : `<span style="color:#dc3545;background:#f8d7da;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">خطأ (0 / ${qGrade})</span>`;
+
+                    return `
+                        <div style="border:1px solid #ccc;padding:12px 14px;margin-bottom:12px;border-radius:8px;break-inside:avoid;background:#fafafa;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                                <div style="font-weight:bold;font-size:15px;">${idx + 1}. ${q.question}</div>
+                                <div>${statusBadge}</div>
+                            </div>
+                            ${optsHtml}
+                        </div>
+                    `;
+                }).join('');
+            }
         
             let printContainer = document.getElementById('quizPrintOverlay');
             if (!printContainer) {
@@ -1384,6 +1391,11 @@
                 `;
                 document.head.appendChild(printStyle);
             }
+
+            const totalQCount = quizObj?.questions?.length || 0;
+            const correctSummaryLine = totalQCount > 0
+                ? `<div><strong>الإجابات الصحيحة:</strong> ${correctCount} من ${totalQCount}</div>`
+                : '';
         
             printContainer.innerHTML = `
                 <div style="text-align:center;margin-bottom:20px;border-bottom:2px solid #0d6efd;padding-bottom:10px;">
@@ -1398,10 +1410,12 @@
                     <div><strong>رقم المحاولة:</strong> ${attempt.attemptNumber || (rowIndex + 1)}</div>
                     <div><strong>التاريخ:</strong> ${attempt.timestamp || '-'}</div>
                     <div><strong>الوقت المستغرق:</strong> ${m}د ${s}ث</div>
+                    ${correctSummaryLine}
                 </div>
                 <div style="margin-top:20px;font-size:20px;font-weight:bold;color:#198754;text-align:center;border:2px solid #198754;padding:14px;border-radius:8px;background:#e8f5e9;">
                     الدرجة: ${attempt.earned ?? '-'} / ${attempt.total ?? '-'} (${pctText})
                 </div>
+                ${questionsRowsHtml}
             `;
         
             window.print();
