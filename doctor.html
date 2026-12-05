@@ -225,7 +225,7 @@
                                     </div>
                                 </div>
                         
-                                <!-- 👇 جديد: حقول التوقيت (تظهر للاسنمنت فقط) -->
+                                <!-- 👇 جديد: حقول التوقيت (تظهر للاسينمنت فقط) -->
                                 <div id="assignmentFields" class="col-12 d-none">
                                     <div class="row g-2 p-3 bg-warning bg-opacity-10 rounded border border-warning">
                                         <div class="col-md-4">
@@ -788,7 +788,7 @@
                     1, 2
                 ],
                 [
-                    "اسنمنت 1", 
+                    "اسينمنت 1", 
                     "assignment", 
                     "2026-12-10 10:00", 
                     "2026-12-12 23:59", 
@@ -801,7 +801,7 @@
             const ws = XLSX.utils.aoa_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Quizzes");
-            XLSX.writeFile(wb, "نموذج_كويزات_واسنمنت.xlsx");
+            XLSX.writeFile(wb, "نموذج_كويزات_واسينمنت.xlsx");
         }    
 
        // دالة لتحويل أي صيغة تاريخ ووقت من الإكسل إلى الصيغة المطلوبة للسيرفر (YYYY-MM-DDTHH:MM)
@@ -905,7 +905,7 @@
 
                         // قراءة النوع وتوحيده (يدعم العربي والإنجليزي)
                         const rawType = row[1] ? String(row[1]).trim().toLowerCase() : 'training';
-                        const quizType = (rawType === 'assignment' || rawType === 'اسنمنت' || rawType === 'أسايمنت')
+                        const quizType = (rawType === 'assignment' || rawType === 'اسينمنت' || rawType === 'أساينمنت')
                             ? 'assignment'
                             : 'training';
 
@@ -916,7 +916,7 @@
                             const durationMinutes = parseInt(row[4], 10) || 0;
 
                             if (quizType === 'assignment' && (!startDate || !endDate)) {
-                                throw new Error(`الاسنمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
+                                throw new Error(`الاسينمنت "${quizName}" (صف ${i + 1}) يجب أن يحتوي على تاريخ البداية والنهاية في العمودين C و D.`);
                             }
 
                             groupedQuizzes[quizName] = {
@@ -1131,7 +1131,7 @@
                     const isTraining = q.type === 'training';
                     const color = isTraining ? 'info' : 'success';
                     const icon = isTraining ? '🎯' : '📋';
-                    const label = isTraining ? 'تدريب' : 'اسنمنت';
+                    const label = isTraining ? 'تدريب' : 'اسينمنت';
                     const participantsCount = q.participants.size;
         
                     html += `
@@ -1160,7 +1160,7 @@
             const isTraining = quizResults[0]?.quizType === 'training';
         
             document.getElementById('modalQuizTitle').innerHTML = `
-                ${isTraining ? '🎯 تدريب' : '📋 اسنمنت'}: ${title} — ${course}
+                ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
                 <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
             `;
         
@@ -1337,7 +1337,7 @@
                 }
             }
         });
-        // ==== التبديل بين التدريب والاسنمنت ====
+        // ==== التبديل بين التدريب والاسينمنت ====
         function toggleAssignmentFields() {
             const maxAttemptsInput = document.getElementById('quizMaxAttempts');
             const isAssignment = document.getElementById('typeAssignment')?.checked;
@@ -1368,7 +1368,7 @@
                 startDate = document.getElementById('quizStartDate').value;
                 endDate   = document.getElementById('quizEndDate').value;
                 durationMinutes = parseInt(document.getElementById('quizDuration').value, 10) || 0;
-                if (!startDate || !endDate) return alert("حدد تاريخ البداية والنهاية للاسنمنت");
+                if (!startDate || !endDate) return alert("حدد تاريخ البداية والنهاية للاسينمنت");
                 if (new Date(startDate) >= new Date(endDate)) return alert("تاريخ البداية لازم يكون قبل النهاية");
             }
         
