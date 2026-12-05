@@ -267,8 +267,8 @@
         function loadStudentQuizzes() {
             const container = document.getElementById('studentQuizzesList');
             container.innerHTML = '<div class="text-center text-muted p-4">جاري التحميل...</div>';
-            
-            apiCall('fetchQuizzesForStudent', { nationalId: currentUser.nationalId }).then(res => {
+
+            apiCall('fetchQuizzesForStudent', { nationalId: currentUsubmitQuizWizardser.nationalId }).then(res => {
                 if (!res.success) { container.innerHTML = `<div class="alert alert-danger">${res.message}</div>`; return; }
                 if (res.quizzes.length === 0) { container.innerHTML = '<div class="alert alert-info text-center">لا توجد كويزات متاحة حالياً.</div>'; return; }
 
@@ -279,12 +279,43 @@
                     // تجهيز حالة الكويز ده (بيبدأ من السؤال 0، ومفيش إجابات)
                     quizState[qIndex] = { current: 0, answers: {} };
 
+                    const maxAttempts = parseInt(quiz.maxAttempts, 10) || 0;
+                    const attemptsCount = parseInt(quiz.attemptsCount, 10) || 0;
+                    const remainingAttempts = maxAttempts > 0
+                        ? (typeof quiz.remainingAttempts === 'number'
+                            ? quiz.remainingAttempts
+                            : Math.max(0, maxAttempts - attemptsCount))
+                        : -1;
+                    const isLocked = Boolean(quiz.isLocked) || (maxAttempts > 0 && attemptsCount >= maxAttempts);
+
+                    const attemptsBadge = maxAttempts > 0
+                        ? `<span class="badge ${isLocked ? 'bg-danger' : 'bg-info text-dark'}">
+                               🔁 المحاولات: ${attemptsCount} / ${maxAttempts}
+                               ${isLocked ? '(انتهت المحاولات)' : `(متبقي ${remainingAttempts})`}
+                           </span>`
+                        : `<span class="badge bg-light text-dark border">
+                               🔁 المحاولات: مفتوحة (تم الحل ${attemptsCount} مرة)
+                           </span>`;
+
+                    const lockedBanner = isLocked
+                        ? `<div class="alert alert-warning d-flex align-items-center justify-content-between mb-3" role="alert">
+                               <div>
+                                   <strong>🔒 تم إغلاق هذا الكويز:</strong> لقد استنفدت الحد الأقصى للمحاولات المسموحة (${attemptsCount} من ${maxAttempts}).
+                               </div>
+                           </div>`
+                        : '';
+
                     return `
-                    <div class="main-card p-4 mb-4 quiz-card" id="quiz_card_${qIndex}">
-                        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
+                    <div class="main-card p-4 mb-4 quiz-card ${isLocked ? 'opacity-75' : ''}" id="quiz_card_${qIndex}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
                             <h5 class="fw-bold text-success mb-0">${quiz.quizTitle}</h5>
-                            <span class="badge bg-secondary">${quiz.courseName} - د. ${quiz.doctorName}</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                ${attemptsBadge}
+                                <span class="badge bg-secondary">${quiz.courseName} - د. ${quiz.doctorName}</span>
+                            </div>
                         </div>
+
+                        ${lockedBanner}
 
                         <!-- شبكة الأسئلة (Grid) -->
                         <div class="quiz-grid" id="grid_${qIndex}">
@@ -301,12 +332,13 @@
                                     <div class="options-container">
                                         ${q.options.map((opt, oIdx) => `
                                             <div class="form-check mb-2 p-3 bg-light rounded border">
-                                                <input class="form-check-input ms-2" type="radio" 
-                                                    name="q_${qIndex}_${i}" 
-                                                    value="${oIdx + 1}" 
+                                                <input class="form-check-input ms-2" type="radio"
+                                                    name="q_${qIndex}_${i}"
+                                                    value="${oIdx + 1}"
                                                     id="opt_${qIndex}_${i}_${oIdx}"
+                                                    ${isLocked ? 'disabled' : ''}
                                                     onchange="saveAnswer(${qIndex}, ${i}, ${oIdx + 1})">
-                                                <label class="form-check-label w-100" for="opt_${qIndex}_${i}_${oIdx}" style="cursor:pointer;">
+                                                <label class="form-check-label w-100" for="opt_${qIndex}_${i}_${oIdx}" style="cursor:${isLocked ? 'not-allowed' : 'pointer'};">
                                                     ${opt}
                                                 </label>
                                             </div>
@@ -319,7 +351,9 @@
                         <!-- أزرار التنقل والتسليم -->
                         <div class="d-flex justify-content-between mt-4 border-top pt-3">
                             <button type="button" class="btn btn-outline-secondary fw-bold" id="prev_btn_${qIndex}" onclick="prevQuestion(${qIndex})">⬅️ السابق</button>
-                            <button type="button" class="btn btn-success fw-bold" onclick="submitQuizWizard(${qIndex})">🚀 تسليم الكويز</button>
+                            <button type="button" class="btn ${isLocked ? 'btn-secondary' : 'btn-success'} fw-bold" id="submit_btn_${qIndex}" ${isLocked ? 'disabled' : ''} onclick="submitQuizWizard(${qIndex})">
+                                ${isLocked ? '🔒 انتهت المحاولات' : '🚀 تسليم الكويز'}
+                            </button>
                             <button type="button" class="btn btn-primary fw-bold" id="next_btn_${qIndex}" onclick="nextQuestion(${qIndex})">التالي ➡️</button>
                         </div>
                     </div>
@@ -329,7 +363,7 @@
                 res.quizzes.forEach((_, idx) => updateQuizUI(idx));
             });
         }
-
+        
         // دالة تحديث واجهة الكويز (لإظهار السؤال المطلوب وتحديث ألوان الشبكة)
         function updateQuizUI(qIndex) {
             const state = quizState[qIndex];
@@ -391,12 +425,22 @@
         // دالة تسليم الكويز النهائية (مع التنبيه للأسئلة الفاضية)
         // دالة تسليم الكويز النهائية (مع التنبيه للأسئلة الفاضية)
         function submitQuizWizard(qIndex) {
-            const quiz = window.LOADED_QUIZZES[qIndex];
-            const state = quizState[qIndex];
+            const quiz = window.LOADED_QUIZZES?.[qIndex];
+            const state = quizState?.[qIndex];
+            if (!quiz || !state) return;
+
+            const maxAttempts = parseInt(quiz.maxAttempts, 10) || 0;
+            const currentAttempts = parseInt(quiz.attemptsCount, 10) || 0;
+            const isAlreadyLocked = Boolean(quiz.isLocked) || (maxAttempts > 0 && currentAttempts >= maxAttempts);
+
+            if (isAlreadyLocked) {
+                alert(`🔒 لقد استنفدت الحد الأقصى للمحاولات المسموحة (${maxAttempts}).`);
+                return;
+            }
+
             const totalQuestions = quiz.questions.length;
-            
-            let answeredCount = Object.keys(state.answers).length;
-            let unansweredCount = totalQuestions - answeredCount;
+            const answeredCount = Object.keys(state.answers).length;
+            const unansweredCount = totalQuestions - answeredCount;
 
             if (unansweredCount > 0) {
                 const confirmSubmit = confirm(`⚠️ تنبيه: أنت لم تجب على ${unansweredCount} سؤال من أصل ${totalQuestions}.\n\nهل أنت متأكد من رغبتك في تسليم الكويز الآن؟`);
@@ -412,18 +456,23 @@
             let earnedGrades = 0;
 
             quiz.questions.forEach((q, idx) => {
-                totalGrades += q.grade;
-                if (state.answers[idx] !== undefined && parseInt(state.answers[idx]) === q.correctAnswer) {
+                totalGrades += Number(q.grade) || 0;
+                if (state.answers[idx] !== undefined && parseInt(state.answers[idx], 10) === parseInt(q.correctAnswer, 10)) {
                     correctCount++;
-                    earnedGrades += q.grade;
+                    earnedGrades += Number(q.grade) || 0;
                 }
             });
 
             const percentage = totalGrades > 0 ? (earnedGrades / totalGrades) * 100 : 0;
-            
+
             // قفل زرار التسليم عشان ميعملش دبل كليك
-            const btn = event.target;
-            btn.disabled = true; btn.innerText = 'جاري التسليم...';
+            const btn = (typeof event !== 'undefined' && (event.currentTarget || event.target))
+                ? (event.currentTarget || event.target)
+                : document.getElementById(`submit_btn_${qIndex}`);
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'جاري التسليم...';
+            }
 
             // تجهيز البيانات وإرسالها للسيرفر
             const payload = {
@@ -434,22 +483,55 @@
                 quizTitle: quiz.quizTitle,
                 earnedGrades: earnedGrades,
                 totalGrades: totalGrades,
-                percentage: percentage.toFixed(1)
+                percentage: percentage.toFixed(1),
+                answers: state.answers
             };
 
             apiCall('saveQuizResult', { payload: payload }).then(res => {
-                btn.innerText = 'تم التسليم ✅';
-                
+                if (!res || !res.success) {
+                    alert(res?.message || 'حدث خطأ أثناء حفظ النتيجة، حاول مرة أخرى.');
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = '🚀 تسليم الكويز';
+                    }
+                    return;
+                }
+
+                // تحديث عدد المحاولات في الكائن المحلي
+                const updatedAttempts = typeof res.attemptNumber === 'number'
+                    ? res.attemptNumber
+                    : (currentAttempts + 1);
+                quiz.attemptsCount = updatedAttempts;
+                if (maxAttempts > 0) {
+                    quiz.remainingAttempts = Math.max(0, maxAttempts - updatedAttempts);
+                    quiz.isLocked = updatedAttempts >= maxAttempts;
+                }
+
+                if (btn) {
+                    btn.innerText = quiz.isLocked ? '🔒 انتهت المحاولات' : 'تم التسليم ✅';
+                }
+
                 // عرض النتيجة للطالب
                 alert(`✅ تم تسليم الكويز بنجاح!\n\nالنتيجة: ${earnedGrades} / ${totalGrades} (${percentage.toFixed(1)}%)\nإجابات صحيحة: ${correctCount} من ${totalQuestions}`);
-                
-                // قفل الكويز
+
+                // قفل الكويز إذا استنفد المحاولات المسموحة
                 const card = document.getElementById(`quiz_card_${qIndex}`);
-                card.style.opacity = '0.7';
-                card.querySelectorAll('input[type="radio"]').forEach(radio => radio.disabled = true);
-                card.querySelectorAll('button').forEach(b => b.disabled = true);
+                if (card && quiz.isLocked) {
+                    card.style.opacity = '0.7';
+                    card.querySelectorAll('input[type="radio"]').forEach(radio => radio.disabled = true);
+                    card.querySelectorAll('button').forEach(b => b.disabled = true);
+                }
+            }).catch(() => {
+                alert('تعذر الاتصال بالسيرفر أثناء حفظ النتيجة.');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = '🚀 تسليم الكويز';
+                }
             });
         }
+
+
+        
         // 4. تصحيح الكويز
         function submitQuizAnswers(event, quizIndex, questions) {
             event.preventDefault();
