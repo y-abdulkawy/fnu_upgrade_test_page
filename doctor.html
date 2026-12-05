@@ -180,6 +180,14 @@
                                         </div>
                                     </div>
                                 </div>
+                                <!-- 👇 جديد: تحديد عدد مرات الإتاحة (المحاولات) -->
+                                <div class="col-12 mt-3">
+                                    <label for="quizMaxAttempts" class="form-label fw-bold">🔁 عدد مرات الإتاحة المسموحة للطالب:</label>
+                                    <input type="number" class="form-control" id="quizMaxAttempts" name="quizMaxAttempts" min="0" value="0">
+                                    <div class="form-text">
+                                        اكتب <strong>0</strong> لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل <strong>1</strong> أو <strong>2</strong> أو <strong>3</strong>) لتقييد عدد المحاولات.
+                                    </div>
+                                </div>
                         
                                 <!-- 👇 جديد: حقول التوقيت (تظهر للاسنمنت فقط) -->
                                 <div id="assignmentFields" class="col-12 d-none">
@@ -1271,8 +1279,11 @@
         });
         // ==== التبديل بين التدريب والاسنمنت ====
         function toggleAssignmentFields() {
-            const isAssignment = document.getElementById('typeAssignment').checked;
-            document.getElementById('assignmentFields').classList.toggle('d-none', !isAssignment);
+            const maxAttemptsInput = document.getElementById('quizMaxAttempts');
+            const isAssignment = document.getElementById('typeAssignment')?.checked;
+            if (maxAttemptsInput) {
+                maxAttemptsInput.value = isAssignment ? 1 : 0;
+            }
         }
         
         // ==== تعديل submitDoctorQuiz ====
@@ -1317,6 +1328,7 @@
                 quizTitle: title,
                 courseName: course,
                 doctorName: currentDoctor.name,
+                maxAttempts: parseInt(document.getElementById('quizMaxAttempts')?.value, 10) || 0, // 👈 ضعه هنا داخل الـ payload
                 quizType, startDate, endDate, durationMinutes,
                 questions
             };
