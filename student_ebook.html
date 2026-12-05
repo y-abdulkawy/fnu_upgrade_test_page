@@ -916,12 +916,17 @@
             currentQuizStartTime = Date.now();
         
             // شغل العداد لو اسنمنت محدد بمدة
-            if (quiz.quizType === 'assignment' && quiz.durationMinutes > 0) {
-                startCountdown(quiz.durationMinutes * 60);
+            const qType = String(quiz.quizType || '').trim().toLowerCase();
+            const mins = parseInt(quiz.durationMinutes, 10) || 0;
+            
+       //     if (qType === 'assignment' && mins > 0) {
+            if ( mins > 0) {
+
+                startCountdown(mins * 60);
             } else {
                 stopCountdown();
             }
-        
+                    
             // عرض واجهة الكويز (نفس منطق الكود الحالي)
             document.getElementById('quizzesCatalogContainer').classList.add('d-none');
             document.getElementById('quizContentArea').classList.remove('d-none');
