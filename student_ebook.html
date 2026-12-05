@@ -1051,7 +1051,7 @@
                     localStorage.setItem('QUIZ_ATTEMPTS_CACHE', JSON.stringify(lCache));
                 } catch (_) {}
 
-                const typeLabel = quiz.quizType === 'training' ? 'محاولة التدريب' : 'الاسنمنت';
+                const typeLabel = quiz.quizType === 'training' ? 'محاولة التدريب' : 'الاسينمنت';
                 const attemptLine = maxAtt > 0 ? `${attemptNum} من ${maxAtt}` : `${attemptNum}`;
 
                 alert(
@@ -1089,7 +1089,7 @@
             const isTraining = q.quizType === 'training';
             const badge = isTraining
                 ? '<span class="badge bg-info text-dark">🎯 تدريب</span>'
-                : '<span class="badge bg-danger">📋 اسنمنت</span>';
+                : '<span class="badge bg-danger">📋 اسينمنت</span>';
 
             const bestBadge = (isTraining && q.bestPercentage)
                 ? `<span class="badge bg-success">أفضل نتيجة: ${q.bestPercentage}</span>`
@@ -1112,7 +1112,7 @@
             if (isOutOfAttempts || code === 'already_attempted') {
                 actionBtn = `<button type="button" class="btn btn-secondary w-100 fw-bold" disabled>🔒 انتهت المحاولات</button>`;
             } else if (code === 'available' || code === 'training') {
-                const label = isTraining ? '🚀 ابدأ التدريب' : '🚀 ابدأ الاسنمنت';
+                const label = isTraining ? '🚀 ابدأ التدريب' : '🚀 ابدأ الاسينمنت';
                 actionBtn = `<button type="button" class="btn btn-success w-100 fw-bold" onclick="startQuiz(${q._globalIdx})">${label}</button>`;
             } else if (code === 'not_started') {
                 actionBtn = `<button type="button" class="btn btn-outline-warning w-100 fw-bold" disabled>${q.availability.text}</button>`;
