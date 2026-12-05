@@ -1294,13 +1294,13 @@
             const s = secs % 60;
             const pctNum = parseFloat(String(attempt.percentage || '0').replace('%', '')) || 0;
             const pctText = String(attempt.percentage || '').includes('%') ? attempt.percentage : `${pctNum.toFixed(1)}%`;
-
+        
             const quizIdx = (window.LOADED_QUIZZES || []).findIndex(
                 q => String(q.quizTitle || '').trim() === String(quizTitle || '').trim() &&
                      String(q.courseName || '').trim() === String(courseName || '').trim()
             );
             const quizObj = quizIdx >= 0 ? window.LOADED_QUIZZES[quizIdx] : null;
-
+        
             let savedAnswers = attempt.answers;
             if (typeof savedAnswers === 'string') {
                 try { savedAnswers = JSON.parse(savedAnswers); } catch (_) { savedAnswers = null; }
@@ -1309,14 +1309,15 @@
                 savedAnswers = quizState[quizIdx].answers;
             }
             savedAnswers = savedAnswers || {};
-
+        
             let correctCount = 0;
             let questionsRowsHtml = '';
-
+            let answerKeyRowsHtml = '';
+        
             if (quizObj && Array.isArray(quizObj.questions) && quizObj.questions.length > 0) {
                 questionsRowsHtml = `
                     <h4 style="margin:20px 0 12px 0;color:#0d6efd;border-bottom:1px solid #dee2e6;padding-bottom:6px;">
-                        تفاصيل الأسئلة والاختيارات وتصحيح النتيجة:
+                        إجابات الطالب وتصحيح النتيجة:
                     </h4>
                 ` + quizObj.questions.map((q, idx) => {
                     const rawAns = savedAnswers[idx] ?? savedAnswers[String(idx)];
@@ -1326,32 +1327,43 @@
                     const qGrade     = Number(q.grade) || 0;
                     const gotGrade   = isRight ? qGrade : 0;
                     if (isRight) correctCount++;
-
+        
                     const optsHtml = (q.options || []).map((opt, oIdx) => {
                         const optNum = oIdx + 1;
+                        const isSelected = optNum === studentAns;
                         let boxStyle = 'color:#333;background:#fff;border:1px solid #e9ecef;';
                         let badgeText = '';
-
-                        if (optNum === correctAns && optNum === studentAns) {
+        
+                        if (isSelected && isRight) {
                             boxStyle = 'color:#0f5132;background:#d1e7dd;border:1px solid #198754;font-weight:bold;';
                             badgeText = ' — ✅ اختيارك (صحيح)';
-                        } else if (optNum === correctAns) {
-                            boxStyle = 'color:#0f5132;background:#e8f5e9;border:1px solid #198754;font-weight:bold;';
-                            badgeText = ' — ✅ الإجابة الصحيحة';
-                        } else if (optNum === studentAns) {
+                        } else if (isSelected && !isRight) {
                             boxStyle = 'color:#842029;background:#f8d7da;border:1px solid #dc3545;font-weight:bold;';
                             badgeText = ' — ❌ اختيارك (خطأ)';
                         }
-
+        
                         return `<div style="margin:5px 0;padding:7px 10px;border-radius:6px;${boxStyle}">${opt}${badgeText}</div>`;
                     }).join('');
-
+        
                     const statusBadge = isNaN(studentAns)
-                        ? `<span style="color:#856404;background:#fff3cd;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">لم يُجب / غير مسجل (0 / ${qGrade})</span>`
+                        ? `<span style="color:#856404;background:#fff3cd;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">لم يُجب (0 / ${qGrade})</span>`
                         : isRight
                             ? `<span style="color:#198754;background:#e8f5e9;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">صحيح (${gotGrade} / ${qGrade})</span>`
                             : `<span style="color:#dc3545;background:#f8d7da;padding:3px 9px;border-radius:5px;font-size:13px;font-weight:bold;">خطأ (0 / ${qGrade})</span>`;
-
+        
+                    const correctOptText = (Array.isArray(q.options) && q.options[correctAns - 1])
+                        ? q.options[correctAns - 1]
+                        : `اختيار رقم ${correctAns}`;
+        
+                    answerKeyRowsHtml += `
+                        <tr>
+                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;font-weight:bold;">${idx + 1}</td>
+                            <td style="padding:8px;border:1px solid #dee2e6;">${q.question}</td>
+                            <td style="padding:8px;border:1px solid #dee2e6;color:#0f5132;font-weight:bold;background:#f4fbf7;">✅ ${correctOptText}</td>
+                            <td style="padding:8px;border:1px solid #dee2e6;text-align:center;">${qGrade}</td>
+                        </tr>
+                    `;
+        
                     return `
                         <div style="border:1px solid #ccc;padding:12px 14px;margin-bottom:12px;border-radius:8px;break-inside:avoid;background:#fafafa;">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
@@ -1362,6 +1374,27 @@
                         </div>
                     `;
                 }).join('');
+        
+                questionsRowsHtml += `
+                    <div style="margin-top:24px;page-break-inside:avoid;break-inside:avoid;">
+                        <h4 style="margin:0 0 12px 0;color:#0a58ca;border-bottom:2px solid #0a58ca;padding-bottom:6px;">
+                            🔑 مفتاح الإجابات (Answer Key):
+                        </h4>
+                        <table style="width:100%;border-collapse:collapse;font-size:14px;background:#fff;">
+                            <thead>
+                                <tr style="background:#eef4ff;color:#0a58ca;">
+                                    <th style="padding:8px;border:1px solid #dee2e6;width:60px;">#</th>
+                                    <th style="padding:8px;border:1px solid #dee2e6;">السؤال</th>
+                                    <th style="padding:8px;border:1px solid #dee2e6;">الإجابة الصحيحة</th>
+                                    <th style="padding:8px;border:1px solid #dee2e6;width:90px;">الدرجة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${answerKeyRowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
             }
         
             let printContainer = document.getElementById('quizPrintOverlay');
@@ -1391,7 +1424,7 @@
                 `;
                 document.head.appendChild(printStyle);
             }
-
+        
             const totalQCount = quizObj?.questions?.length || 0;
             const correctSummaryLine = totalQCount > 0
                 ? `<div><strong>الإجابات الصحيحة:</strong> ${correctCount} من ${totalQCount}</div>`
