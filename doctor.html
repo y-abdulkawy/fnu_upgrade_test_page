@@ -617,7 +617,9 @@
 
                     const fileUrl = await new Promise((resolve, reject) => {
                         const xhr = new XMLHttpRequest();
-                        const uploadProxyUrl = API_URL + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
+                        //const uploadProxyUrl = API_URL + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
+                        const baseApi = API_URL.replace(/\/+$/, '');
+                        const uploadProxyUrl = baseApi + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
                         xhr.open('PUT', uploadProxyUrl, true);
                         xhr.setRequestHeader('Content-Type', item.file.type);
 
