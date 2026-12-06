@@ -1181,49 +1181,6 @@
             });
         }
 
-        function showQuizDetails(quizKey) {
-            const [title, course] = quizKey.split("___");
-            const quizResults = allDoctorResults.filter(r => r.quizTitle === title && r.courseName === course);
-            const isTraining = quizResults[0]?.quizType === 'training';
-        
-            document.getElementById('modalQuizTitle').innerHTML = `
-                ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
-                <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
-            `;
-        
-            const studentAttemptCounter = {};
-        
-            const tbody = document.getElementById('modalResultsBody');
-            tbody.innerHTML = quizResults.map(r => {
-                const stuKey = String(r.nationalId || r.studentName || 'unknown').trim();
-                studentAttemptCounter[stuKey] = (studentAttemptCounter[stuKey] || 0) + 1;
-        
-                const attemptNum = (r.attemptNumber !== undefined && r.attemptNumber !== null && r.attemptNumber !== '')
-                    ? r.attemptNumber
-                    : (r.attempt !== undefined && r.attempt !== null && r.attempt !== '')
-                        ? r.attempt
-                        : studentAttemptCounter[stuKey];
-        
-                const answersHtml = r.answers && Object.keys(r.answers).length > 0
-                    ? Object.keys(r.answers).map(qIdx =>
-                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${r.answers[qIdx]}</span>`
-                      ).join('')
-                    : '<span class="text-muted">—</span>';
-        
-                return `
-                    <tr>
-                        <td><b>${r.studentName}</b></td>
-                        <td>${r.nationalId}</td>
-                        <td><span class="badge bg-info">المحاولة ${attemptNum}</span></td>
-                        <td><span class="badge bg-primary fs-6">${r.earnedGrades}</span></td>
-                        <td><span class="badge ${parseFloat(r.percentage) >= 50 ? 'bg-success' : 'bg-danger'}">${r.percentage}</span></td>
-                        <td style="text-align: right;">${answersHtml}</td>
-                    </tr>
-                `;
-            }).join('');
-        
-            new bootstrap.Modal(document.getElementById('quizDetailsModal')).show();
-        }
         // الدالة الجديدة للرسم البياني
         /////////////////////////////////////////
 
@@ -1562,6 +1519,164 @@
                 }
             });
         }
+        /////////////////////////////////////////////////////////////////////////////////////////////////////////
+        function groupAttemptsByStudent(rows) {
+            const groups = new Map();
+        
+            rows.forEach((row, index) => {
+                const nid = String(row.nationalId || row.nid || row.id || '').trim();
+                const studentName = String(row.studentName || row.name || '').trim();
+                const quiz = String(row.quizTitle || row.quiz || '').trim();
+                const course = String(row.courseName || row.course || '').trim();
+                const stuIdentifier = nid || studentName || `unknown_${index}`;
+                const key = `${stuIdentifier}___${quiz}___${course}`;
+        
+                const score = Number(row.earnedGrades ?? row.score ?? row.grade ?? 0);
+                const attemptObj = {
+                    ...row,
+                    _score: isNaN(score) ? 0 : score,
+                    _rawIndex: index
+                };
+        
+                if (!groups.has(key)) {
+                    groups.set(key, {
+                        key,
+                        nationalId: nid,
+                        studentName: studentName,
+                        quizTitle: quiz,
+                        courseName: course,
+                        attempts: [attemptObj],
+                        bestAttempt: attemptObj
+                    });
+                } else {
+                    const entry = groups.get(key);
+                    entry.attempts.push(attemptObj);
+                    if (attemptObj._score > entry.bestAttempt._score) {
+                        entry.bestAttempt = attemptObj;
+                    }
+                }
+            });
+        
+            return Array.from(groups.values()).map(entry => {
+                entry.attempts.sort((a, b) => {
+                    const tA = a.timestamp || a.date ? new Date(a.timestamp || a.date).getTime() : a._rawIndex;
+                    const tB = b.timestamp || b.date ? new Date(b.timestamp || b.date).getTime() : b._rawIndex;
+                    return tA - tB;
+                });
+                entry.attempts.forEach((att, idx) => {
+                    const explicitNum = Number(att.attemptNumber ?? att.attempt);
+                    att.attemptNumber = (!isNaN(explicitNum) && explicitNum > 0) ? explicitNum : (idx + 1);
+                });
+                return entry;
+            });
+        }
+        
+        let groupedStudentAttempts = [];
+        
+        function openStudentAttemptsModal(encodedKey) {
+            const key = decodeURIComponent(encodedKey);
+            const studentGroup = groupedStudentAttempts.find(item => item.key === key);
+            if (!studentGroup) return;
+        
+            document.getElementById('attemptsModalTitle').innerText =
+                `محاولات الطالب: ${studentGroup.studentName || studentGroup.nationalId} — ${studentGroup.quizTitle}`;
+        
+            const tbody = document.getElementById('attemptsModalBody');
+            tbody.innerHTML = studentGroup.attempts.map(att => {
+                const isBest = att === studentGroup.bestAttempt;
+                const answersHtml = att.answers && Object.keys(att.answers).length > 0
+                    ? Object.keys(att.answers).map(qIdx =>
+                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${att.answers[qIdx]}</span>`
+                      ).join('')
+                    : '<span class="text-muted">—</span>';
+        
+                return `
+                    <tr class="${isBest ? 'table-success fw-bold' : ''}">
+                        <td><span class="badge bg-info">المحاولة ${att.attemptNumber}</span></td>
+                        <td><span class="badge bg-primary fs-6">${att.earnedGrades ?? att._score}</span> ${isBest ? '<span class="badge bg-success ms-1">الأعلى</span>' : ''}</td>
+                        <td>${att.percentage || '-'}</td>
+                        <td>${att.date || att.timestamp || '-'}</td>
+                        <td style="text-align: right;">${answersHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        
+            const modalEl = document.getElementById('studentAttemptsModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        
+        function showQuizDetails(quizKey) {
+            const [title, course] = quizKey.split("___");
+            const quizResults = allDoctorResults.filter(r => r.quizTitle === title && r.courseName === course);
+            const isTraining = quizResults[0]?.quizType === 'training';
+        
+            document.getElementById('modalQuizTitle').innerHTML = `
+                ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
+                <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
+            `;
+        
+            groupedStudentAttempts = groupAttemptsByStudent(quizResults);
+        
+            const tbody = document.getElementById('modalResultsBody');
+            tbody.innerHTML = groupedStudentAttempts.map(entry => {
+                const best = entry.bestAttempt;
+                const answersHtml = best.answers && Object.keys(best.answers).length > 0
+                    ? Object.keys(best.answers).map(qIdx =>
+                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${best.answers[qIdx]}</span>`
+                      ).join('')
+                    : '<span class="text-muted">—</span>';
+        
+                return `
+                    <tr>
+                        <td><b>${best.studentName || entry.studentName}</b></td>
+                        <td>${best.nationalId || entry.nationalId}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold"
+                                    onclick="openStudentAttemptsModal('${encodeURIComponent(entry.key)}')">
+                                أعلى محاولة (رقم ${best.attemptNumber}) — عرض الكل (${entry.attempts.length})
+                            </button>
+                        </td>
+                        <td><span class="badge bg-primary fs-6">${best.earnedGrades ?? best._score}</span></td>
+                        <td><span class="badge ${parseFloat(best.percentage) >= 50 ? 'bg-success' : 'bg-danger'}">${best.percentage}</span></td>
+                        <td style="text-align: right;">${answersHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('quizDetailsModal')).show();
+        }
     </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
