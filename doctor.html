@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -450,6 +451,19 @@
                 </div>
               </div>
             </div>
+            <!-- Modal لعرض تقرير درجات محاولة محددة -->
+            <div class="modal fade" id="attemptReportModal" tabindex="-1" aria-hidden="true" style="z-index: 1080;">
+              <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                  <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold" id="attemptReportTitle">📄 تقرير درجات المحاولة</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                  </div>
+                  <div class="modal-body" id="attemptReportBody"></div>
+                </div>
+              </div>
+            </div>
+
 
         </div>
     </div>
@@ -1690,17 +1704,61 @@
         }
 
         let groupedStudentAttempts = [];
+        let activeAttemptGroup = null;
+        const quizMetaCache = new Map();
+
+        async function getQuizQuestionsMeta(quizTitle, courseName) {
+            const cacheKey = `${quizTitle}___${courseName}`;
+            if (quizMetaCache.has(cacheKey)) {
+                return quizMetaCache.get(cacheKey);
+            }
+
+            try {
+                const res = await apiCall('getQuizDetailsForDoctor', {
+                    quizTitle: quizTitle,
+                    courseName: courseName
+                });
+
+                if (res && res.success) {
+                    const questions = Array.isArray(res.questions)
+                        ? res.questions
+                        : (Array.isArray(res.quizQuestions) ? res.quizQuestions : []);
+                    const correctAnswers = Array.isArray(res.correctAnswers) ? res.correctAnswers : [];
+
+                    const normalized = questions.map((q, idx) => {
+                        const rawCorrect = correctAnswers[idx] ?? q.correctAnswer ?? q.correct ?? '';
+                        return {
+                            question: q.question || q.text || `السؤال ${idx + 1}`,
+                            options: [
+                                q.opt1 ?? q.options?.[0] ?? '',
+                                q.opt2 ?? q.options?.[1] ?? '',
+                                q.opt3 ?? q.options?.[2] ?? '',
+                                q.opt4 ?? q.options?.[3] ?? ''
+                            ],
+                            correctOpt: normalizeCorrectOption(rawCorrect)
+                        };
+                    });
+
+                    quizMetaCache.set(cacheKey, normalized);
+                    return normalized;
+                }
+            } catch (e) {}
+
+            return [];
+        }
 
         function openStudentAttemptsModal(encodedKey) {
             const key = decodeURIComponent(encodedKey);
             const studentGroup = groupedStudentAttempts.find(item => item.key === key);
             if (!studentGroup) return;
 
+            activeAttemptGroup = studentGroup;
+
             document.getElementById('attemptsModalTitle').innerText =
                 `محاولات الطالب: ${studentGroup.studentName || studentGroup.nationalId} — ${studentGroup.quizTitle}`;
 
             const tbody = document.getElementById('attemptsModalBody');
-            tbody.innerHTML = studentGroup.attempts.map(att => {
+            tbody.innerHTML = studentGroup.attempts.map((att, idx) => {
                 const isBest = att === studentGroup.bestAttempt;
                 const answersHtml = att.answers && Object.keys(att.answers).length > 0
                     ? Object.keys(att.answers).map(qIdx =>
@@ -1710,7 +1768,14 @@
 
                 return `
                     <tr class="${isBest ? 'table-success fw-bold' : ''}">
-                        <td><span class="badge bg-info">المحاولة ${att.attemptNumber}</span></td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-sm btn-info text-white fw-bold"
+                                    title="اضغط لعرض تقرير درجات هذه المحاولة"
+                                    onclick="openAttemptReport(${idx})">
+                                المحاولة ${att.attemptNumber} 📄
+                            </button>
+                        </td>
                         <td><span class="badge bg-primary fs-6">${att.earnedGrades ?? att._score}</span> ${isBest ? '<span class="badge bg-success ms-1">الأعلى</span>' : ''}</td>
                         <td>${att.percentage || '-'}</td>
                         <td>${att.date || att.timestamp || '-'}</td>
@@ -1721,6 +1786,168 @@
 
             const modalEl = document.getElementById('studentAttemptsModal');
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        async function openAttemptReport(attemptIndex) {
+            if (!activeAttemptGroup || !activeAttemptGroup.attempts[attemptIndex]) return;
+
+            const att = activeAttemptGroup.attempts[attemptIndex];
+            const isBest = att === activeAttemptGroup.bestAttempt;
+            const studentName = att.studentName || activeAttemptGroup.studentName || '—';
+            const nationalId = att.nationalId || activeAttemptGroup.nationalId || '—';
+            const quizTitle = att.quizTitle || activeAttemptGroup.quizTitle || '—';
+            const courseName = att.courseName || activeAttemptGroup.courseName || '—';
+            const score = att.earnedGrades ?? att._score ?? 0;
+            const percentage = att.percentage ?? '—';
+            const dateStr = att.date || att.timestamp || '—';
+
+            document.getElementById('attemptReportTitle').innerText =
+                `📄 تقرير المحاولة رقم ${att.attemptNumber} — ${studentName}`;
+
+            document.getElementById('attemptReportBody').innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-success mb-2" role="status"></div>
+                    <div class="fw-bold text-muted">⏳ جاري تحميل نص الأسئلة وتقييم الإجابات...</div>
+                </div>
+            `;
+
+            const reportModalEl = document.getElementById('attemptReportModal');
+            bootstrap.Modal.getOrCreateInstance(reportModalEl).show();
+
+            const questionsMeta = await getQuizQuestionsMeta(quizTitle, courseName);
+
+            const answersObj = (att.answers && typeof att.answers === 'object') ? att.answers : {};
+            const totalCount = Math.max(questionsMeta.length, Object.keys(answersObj).length);
+
+            let answersRowsHtml = '';
+
+            if (totalCount === 0) {
+                answersRowsHtml = '<tr><td colspan="3" class="text-muted">لا توجد تفاصيل إجابات مسجلة لهذه المحاولة.</td></tr>';
+            } else {
+                for (let i = 0; i < totalCount; i++) {
+                    const qInfo = questionsMeta[i] || {};
+                    const qText = qInfo.question || `السؤال ${i + 1}`;
+                    const rawStudentAns = answersObj[i] ?? answersObj[String(i)] ?? '';
+                    const studentOpt = normalizeCorrectOption(rawStudentAns);
+                    const optIndex = studentOpt ? (parseInt(studentOpt, 10) - 1) : -1;
+                    const studentOptText = (optIndex >= 0 && qInfo.options?.[optIndex])
+                        ? qInfo.options[optIndex]
+                        : (rawStudentAns ? String(rawStudentAns) : 'لم يُجب');
+
+                    const correctOpt = qInfo.correctOpt || '';
+                    const correctIdx = correctOpt ? (parseInt(correctOpt, 10) - 1) : -1;
+                    const correctOptText = (correctIdx >= 0 && qInfo.options?.[correctIdx])
+                        ? qInfo.options[correctIdx]
+                        : (correctOpt ? `اختيار ${correctOpt}` : '');
+
+                    let statusBadge = '<span class="badge bg-secondary">غير محدد</span>';
+                    let boxClass = 'bg-light border-secondary text-dark';
+                    let rowClass = '';
+
+                    if (studentOpt && correctOpt) {
+                        if (studentOpt === correctOpt) {
+                            statusBadge = '<span class="badge bg-success">✅ صح</span>';
+                            boxClass = 'bg-success text-white border-success fw-bold';
+                            rowClass = 'table-success';
+                        } else {
+                            statusBadge = '<span class="badge bg-danger">❌ خطأ</span>';
+                            boxClass = 'bg-danger text-white border-danger fw-bold';
+                            rowClass = 'table-danger';
+                        }
+                    } else if (studentOpt) {
+                        boxClass = 'bg-primary text-white border-primary fw-bold';
+                    }
+
+                    const choiceDisplay = studentOpt
+                        ? `<div class="d-inline-block px-3 py-2 rounded border ${boxClass}">
+                               اختيار ${studentOpt}: ${studentOptText}
+                           </div>`
+                        : `<div class="d-inline-block px-3 py-2 rounded border ${boxClass}">
+                               ${studentOptText}
+                           </div>`;
+
+                    const extraCorrectHint = (studentOpt && correctOpt && studentOpt !== correctOpt)
+                        ? `<div class="small text-success fw-bold mt-1">الإجابة الصحيحة: اختيار ${correctOpt} — ${correctOptText}</div>`
+                        : '';
+
+                    answersRowsHtml += `
+                        <tr class="${rowClass}">
+                            <td class="text-end" style="width: 45%;">
+                                <div class="fw-bold text-dark">س${i + 1}: ${qText}</div>
+                                ${extraCorrectHint}
+                            </td>
+                            <td style="width: 38%;">
+                                ${choiceDisplay}
+                            </td>
+                            <td style="width: 17%;">
+                                ${statusBadge}
+                            </td>
+                        </tr>
+                    `;
+                }
+            }
+
+            document.getElementById('attemptReportBody').innerHTML = `
+                <div id="singleAttemptPrintable">
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body bg-light rounded">
+                            <div class="row g-3">
+                                <div class="col-md-6"><strong>👨‍🎓 اسم الطالب:</strong> ${studentName}</div>
+                                <div class="col-md-6"><strong>🪪 الرقم القومي:</strong> ${nationalId}</div>
+                                <div class="col-md-6"><strong>📝 الكويز:</strong> ${quizTitle}</div>
+                                <div class="col-md-6"><strong>📚 المقرر:</strong> ${courseName}</div>
+                                <div class="col-md-4">
+                                    <strong>🔁 رقم المحاولة:</strong>
+                                    <span class="badge bg-info">المحاولة ${att.attemptNumber}</span>
+                                    ${isBest ? '<span class="badge bg-success ms-1">الأعلى</span>' : ''}
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>🏆 الدرجة:</strong>
+                                    <span class="badge bg-primary fs-6">${score}</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>📊 النسبة:</strong>
+                                    <span class="badge ${parseFloat(percentage) >= 50 ? 'bg-success' : 'bg-secondary'}">${percentage}</span>
+                                </div>
+                                <div class="col-12"><strong>🕒 التاريخ / الوقت:</strong> ${dateStr}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-primary mb-2">📋 إجابات الطالب في هذه المحاولة:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle text-center mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="text-end">السؤال</th>
+                                    <th>اختيار الطالب</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody>${answersRowsHtml}</tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="exportSingleAttemptPDF(${att.attemptNumber})">
+                        📄 تحميل التقرير PDF
+                    </button>
+                </div>
+            `;
+        }
+
+        function exportSingleAttemptPDF(attemptNum) {
+            const element = document.getElementById('singleAttemptPrintable');
+            if (!element) return;
+            const opt = {
+                margin: 0.5,
+                filename: `تقرير_المحاولة_${attemptNum}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
         }
 
         function showQuizDetails(quizKey) {
@@ -1892,3 +2119,5 @@
     </script>
 </body>
 </html>
+
+Analyzing
