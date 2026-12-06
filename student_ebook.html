@@ -334,8 +334,9 @@
                 <!-- 4. تاب بياناتي -->
                 <div class="tab-pane fade" id="profile-pane" role="tabpanel">
                     <div class="main-card p-4 text-center">
-                        <h5 class="fw-bold text-primary mb-4">⚙️ بياناتي الشخصية</h5>
-                        <p>يمكنك تعديل بياناتك من خلال الزر التالي:</p>
+                        <h5 class="fw-bold text-primary mb-3">⚙️ بياناتي الشخصية</h5>
+                        <div id="studentProfileDetailsBox" class="row g-3 text-start mb-4"></div>
+                        <p class="mb-2">يمكنك تعديل بياناتك من خلال الزر التالي:</p>
                         <button type="button" class="btn btn-outline-primary fw-bold" onclick="openStudentProfileModal()">تعديل البيانات</button>
                     </div>
                 </div>
@@ -504,9 +505,56 @@
         let currentQuizStartTime = null;
         let favPracticeQuestions = [];
 
+        const STUDENT_SESSION_STORAGE_KEY = 'fnu_student_session_v1';
+
+        function saveStudentSession(sessionObj) {
+            try {
+                if (sessionObj) {
+                    localStorage.setItem(STUDENT_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+                }
+            } catch (_) {}
+        }
+
+        function clearStudentSession() {
+            try {
+                localStorage.removeItem(STUDENT_SESSION_STORAGE_KEY);
+            } catch (_) {}
+        }
+
+        function getSavedStudentSession() {
+            try {
+                const raw = localStorage.getItem(STUDENT_SESSION_STORAGE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.user && (parsed.user.nationalId || parsed.user.fullName)) {
+                    return parsed;
+                }
+            } catch (_) {}
+            return null;
+        }
+
         window.onload = function() {
             loadProgramCoursesFromServer();
             updateFavoritesBadge();
+
+            const savedSession = getSavedStudentSession();
+            if (savedSession) {
+                currentUser = savedSession;
+                setupStudentDashboard(savedSession.user);
+                if (savedSession.user?.nationalId) {
+                    apiCall('getStudentProfile', { nationalId: savedSession.user.nationalId }).then(res => {
+                        if (res && res.success && res.profile) {
+                            const mergedUser = { ...currentUser.user, ...res.profile };
+                            currentUser = { ...currentUser, user: mergedUser };
+                            saveStudentSession(currentUser);
+                            renderStudentProfileDetails(mergedUser);
+                            document.getElementById('stuWelcome').innerText = `أهلاً بك، ${mergedUser.fullName || ''}`;
+                            document.getElementById('stuDetails').innerText = `${mergedUser.level || ''} - الكيمياء والميكروبيولوجي`;
+                            document.getElementById('stuHoursBadge').innerText = `إجمالي الساعات: ${mergedUser.totalHours || 0} ساعة`;
+                        }
+                    }).catch(() => {});
+                }
+            }
         };
 
         async function apiCall(action, params) {
@@ -789,7 +837,9 @@
             apiCall('loginStudent', { nationalId: nationalId }).then(res => {
                 btn.disabled = false; btn.innerText = 'دخول';
                 if (res.success) {
-                    currentUser = res; setupStudentDashboard(res.user);
+                    currentUser = res;
+                    saveStudentSession(res);
+                    setupStudentDashboard(res.user);
                 } else if (res.needsCompletion) {
                     alertDiv.className = 'alert alert-warning mt-3 d-block'; alertDiv.innerText = res.message + ' جاري تحويلك...';
                     setTimeout(() => { document.getElementById('preRegNationalId').value = nationalId; handlePreRegister(new Event('submit')); }, 1500);
@@ -802,6 +852,7 @@
             document.getElementById('stuWelcome').innerText = `أهلاً بك، ${user.fullName}`;
             document.getElementById('stuDetails').innerText = `${user.level} - الكيمياء والميكروبيولوجي`;
             document.getElementById('stuHoursBadge').innerText = `إجمالي الساعات: ${user.totalHours || 0} ساعة`;
+            renderStudentProfileDetails(user);
             updateFavoritesBadge();
             renderFavoritesSection();
             loadStudentCoursesList();
@@ -2081,7 +2132,79 @@
         }
 
         // ---------------- البروفايل ----------------
-        function loadProfileTab() {}
+        function extractStudentCodeValue(dataObj) {
+            if (!dataObj || typeof dataObj !== 'object') return '—';
+            const candidates = [
+                dataObj.studentCode,
+                dataObj.Student_Code,
+                dataObj.code,
+                dataObj.stuCode,
+                dataObj.student_code,
+                dataObj.studentId,
+                dataObj.user?.studentCode,
+                dataObj.user?.Student_Code
+            ];
+            for (const val of candidates) {
+                if (val !== undefined && val !== null && String(val).trim() !== '') {
+                    return String(val).trim();
+                }
+            }
+            return '—';
+        }
+
+        function renderStudentProfileDetails(profileData) {
+            const box = document.getElementById('studentProfileDetailsBox');
+            if (!box) return;
+
+            const p = profileData || currentUser?.user || {};
+            const codeVal = extractStudentCodeValue(p) !== '—'
+                ? extractStudentCodeValue(p)
+                : extractStudentCodeValue(currentUser);
+
+            const coursesText = Array.isArray(p.registeredCourses) && p.registeredCourses.length > 0
+                ? p.registeredCourses.join('، ')
+                : (p.Registered_Courses || '—');
+
+            const items = [
+                { label: 'الاسم الكامل', value: p.fullName || p.Full_Name || '—' },
+                { label: 'كود الطالب', value: codeVal },
+                { label: 'الرقم القومي', value: p.nationalId || p.National_ID || '—' },
+                { label: 'المستوى', value: p.level || p.Level || '—' },
+                { label: 'إجمالي الساعات', value: (p.totalHours ?? p.Total_Hours ?? 0) + ' ساعة' },
+                { label: 'رقم الهاتف', value: p.phone || p.Phone || '—' },
+                { label: 'رقم هاتف ولي الأمر', value: p.guardianPhone || p.Guardian_Phone || '—' },
+                { label: 'البريد الإلكتروني', value: p.email || p.Email || '—' },
+                { label: 'المحافظة', value: p.governorate || p.Governorate || '—' },
+                { label: 'المركز / القسم', value: p.center || p.Center || '—' },
+                { label: 'القرية / الحي', value: p.village || p.Village || '—' },
+                { label: 'المقررات المسجلة', value: coursesText }
+            ];
+
+            box.innerHTML = items.map(item => `
+                <div class="col-md-6">
+                    <div class="p-3 rounded border bg-light h-100">
+                        <small class="text-muted d-block mb-1">${item.label}</small>
+                        <div class="fw-bold text-dark">${item.value}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadProfileTab() {
+            const baseUser = currentUser?.user || {};
+            renderStudentProfileDetails(baseUser);
+
+            if (baseUser.nationalId) {
+                apiCall('getStudentProfile', { nationalId: baseUser.nationalId }).then(res => {
+                    if (res && res.success && res.profile) {
+                        const merged = { ...baseUser, ...res.profile };
+                        currentUser = { ...currentUser, user: merged };
+                        saveStudentSession(currentUser);
+                        renderStudentProfileDetails(merged);
+                    }
+                }).catch(() => {});
+            }
+        }
 
         function openStudentProfileModal() {
             const alertDiv = document.getElementById('editStuProfileAlert'); alertDiv.className = 'd-none';
@@ -2153,6 +2276,7 @@
 
         function logout() {
             currentUser = null;
+            clearStudentSession();
             document.getElementById('loginNationalId').value = '';
             document.getElementById('preRegNationalId').value = '';
             updateFavoritesBadge();
@@ -2161,3 +2285,5 @@
     </script>
 </body>
 </html>
+
+Processed and analyzed in code
