@@ -406,8 +406,8 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Modal لعرض الرسم البياني (مخفي) -->
+            ///////////
+<!-- Modal لعرض الرسم البياني (مخفي) -->
             <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
               <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content">
@@ -417,6 +417,34 @@
                   </div>
                   <div class="modal-body" style="background-color: #f8f9fa;">
                     <div id="chartsContainer" class="row g-4"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Modal لعرض جميع محاولات الطالب -->
+            <div class="modal fade" id="studentAttemptsModal" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
+              <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                  <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title fw-bold" id="attemptsModalTitle">سجل محاولات الطالب</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="table-responsive">
+                      <table class="table table-bordered table-hover text-center align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th>المحاولة</th>
+                            <th>الدرجة</th>
+                            <th>النسبة</th>
+                            <th>التاريخ / الوقت</th>
+                            <th>الإجابات</th>
+                          </tr>
+                        </thead>
+                        <tbody id="attemptsModalBody"></tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </div>
