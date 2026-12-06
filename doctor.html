@@ -1119,24 +1119,94 @@
                 }
             });
 
-            const quizzesBody = document.getElementById('myQuizzesBody');
+			const quizzesBody = document.getElementById('myQuizzesBody');
             if (quizzesBody) {
                 quizzesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">جاري التحميل...</td></tr>';
-                apiCall('fetchQuizzesForDoctor', { nationalId: currentDoctor.nationalId }).then(res => {
-                    if (res && res.success && res.quizzes.length > 0) {
-                        quizzesBody.innerHTML = res.quizzes.map(q => `
-                            <tr>
-                                <td><b>${q.quizTitle}</b></td>
-                                <td><span class="badge bg-secondary">${q.courseName}</span></td>
-                                <td><span class="badge bg-success">${q.questionsCount} أسئلة</span></td>
-                                <td><small>${q.date}</small></td>
-                            </tr>
-                        `).join('');
+
+                const renderQuizzesRows = (list) => {
+                    if (!Array.isArray(list) || list.length === 0) {
+                        quizzesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
+                        return;
+                    }
+
+                    // تجميع الكويزات إذا كانت راجعة كصفوف أسئلة أو كويزات
+                    const groupedMap = new Map();
+                    list.forEach((item) => {
+                        const title = String(item.quizTitle || item.title || item.quiz || '').trim();
+                        const course = String(item.courseName || item.course || '').trim();
+                        if (!title && !course) return;
+
+                        const key = `${title}___${course}`;
+                        const rawCount = Number(item.questionsCount ?? item.questionCount ?? item.count ?? 0);
+                        const dateVal = item.date || item.createdAt || item.timestamp || '—';
+
+                        if (!groupedMap.has(key)) {
+                            groupedMap.set(key, {
+                                quizTitle: title || 'بدون عنوان',
+                                courseName: course || '—',
+                                questionsCount: rawCount > 0 ? rawCount : 1,
+                                date: dateVal
+                            });
+                        } else {
+                            const existing = groupedMap.get(key);
+                            if (rawCount > 0) {
+                                existing.questionsCount = Math.max(existing.questionsCount, rawCount);
+                            } else {
+                                existing.questionsCount += 1;
+                            }
+                            if ((!existing.date || existing.date === '—') && dateVal && dateVal !== '—') {
+                                existing.date = dateVal;
+                            }
+                        }
+                    });
+
+                    const finalRows = Array.from(groupedMap.values());
+                    if (finalRows.length === 0) {
+                        quizzesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
+                        return;
+                    }
+
+                    quizzesBody.innerHTML = finalRows.map(q => `
+                        <tr>
+                            <td><b>${q.quizTitle}</b></td>
+                            <td><span class="badge bg-secondary">${q.courseName}</span></td>
+                            <td><span class="badge bg-success">${q.questionsCount} أسئلة</span></td>
+                            <td><small>${q.date}</small></td>
+                        </tr>
+                    `).join('');
+                };
+
+                apiCall('fetchQuizzesForDoctor', { nationalId: currentDoctor.nationalId }).then(async res => {
+                    const rawList = res?.quizzes || res?.data || res?.items || [];
+                    if (res && res.success && Array.isArray(rawList) && rawList.length > 0) {
+                        renderQuizzesRows(rawList);
+                        return;
+                    }
+
+                    // خطة احتياطية من نتائج الكويزات إذا كانت متوفرة
+                    let resultsSource = allDoctorResults;
+                    if (!Array.isArray(resultsSource) || resultsSource.length === 0) {
+                        const fallbackRes = await apiCall('fetchQuizResultsForDoctor', { nationalId: currentDoctor.nationalId });
+                        if (fallbackRes && fallbackRes.success && Array.isArray(fallbackRes.results)) {
+                            resultsSource = fallbackRes.results;
+                            allDoctorResults = fallbackRes.results;
+                        }
+                    }
+
+                    if (Array.isArray(resultsSource) && resultsSource.length > 0) {
+                        const fallbackQuizzes = resultsSource.map(r => ({
+                            quizTitle: r.quizTitle,
+                            courseName: r.courseName,
+                            questionsCount: r.answers && typeof r.answers === 'object' ? Object.keys(r.answers).length : 0,
+                            date: r.date || r.timestamp || '—'
+                        }));
+                        renderQuizzesRows(fallbackQuizzes);
                     } else {
                         quizzesBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
                     }
                 });
             }
+			=====
         }
 
         function toggleFileVisibility(courseName, academicYear, fileName, fileTitle, btnElement) {
