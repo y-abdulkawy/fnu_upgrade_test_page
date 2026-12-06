@@ -406,8 +406,8 @@
                     </div>
                 </div>
             </div>
-            ///////////
-<!-- Modal لعرض الرسم البياني (مخفي) -->
+
+            <!-- Modal لعرض الرسم البياني (مخفي) -->
             <div class="modal fade" id="statsModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
               <div class="modal-dialog modal-xl modal-dialog-scrollable">
                 <div class="modal-content">
@@ -645,7 +645,6 @@
 
                     const fileUrl = await new Promise((resolve, reject) => {
                         const xhr = new XMLHttpRequest();
-                        //const uploadProxyUrl = API_URL + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
                         const baseApi = API_URL.replace(/\/+$/, '');
                         const uploadProxyUrl = baseApi + '/upload?url=' + encodeURIComponent(sessionRes.uploadUrl);
                         xhr.open('PUT', uploadProxyUrl, true);
@@ -827,11 +826,9 @@
             XLSX.writeFile(wb, "نموذج_كويزات_واسينمنت.xlsx");
         }
 
-        // دالة لتحويل أي صيغة تاريخ ووقت من الإكسل إلى الصيغة المطلوبة للسيرفر (YYYY-MM-DDTHH:MM)
         function formatExcelDateTime(val) {
             if (!val && val !== 0) return '';
 
-            // 1. إذا قام الإكسل بتخزين الخلية كرقم تاريخ تسلسلي (Excel Serial Date)
             if (typeof val === 'number') {
                 const utcDays = Math.floor(val - 25569);
                 const utcValue = utcDays * 86400;
@@ -850,16 +847,13 @@
                 return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
             }
 
-            // 2. إذا كتب الدكتور التاريخ كنص بأي شكل طبيعي
             let str = String(val).trim().replace('T', ' ');
 
-            // صيغة: YYYY-MM-DD HH:MM أو YYYY/MM/DD HH:MM
             let match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{1,2})/);
             if (match) {
                 return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
             }
 
-            // صيغة: DD/MM/YYYY HH:MM أو DD-MM-YYYY HH:MM
             match = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\s+(\d{1,2}):(\d{1,2})/);
             if (match) {
                 return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}T${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}`;
@@ -939,7 +933,6 @@
 
                     for (let i = 1; i < rows.length; i++) {
                         const row = rows[i];
-                        // تخطي الصفوف الفارغة أو التي لا تحتوي على نص سؤال (العمود F / رقم 5)
                         if (!row || row.length === 0 || !row[5]) continue;
 
                         const quizName = row[0] ? String(row[0]).trim() : '';
@@ -947,13 +940,11 @@
                             throw new Error(`يوجد سؤال في الصف رقم ${i + 1} بدون اسم كويز في العمود الأول.`);
                         }
 
-                        // قراءة النوع من الإكسيل إن وُجد، وإلا استخدام الاختيار المحدد في الشاشة
                         const rawType = row[1] ? String(row[1]).trim().toLowerCase() : selectedExcelType;
                         const quizType = (rawType === 'assignment' || rawType === 'اسينمنت' || rawType === 'أساينمنت')
                             ? 'assignment'
                             : 'training';
 
-                        // إنشاء بيانات الكويز من أول صف يظهر فيه اسمه
                         if (!groupedQuizzes[quizName]) {
                             const schedule = getExcelScheduleValues(row, quizType);
 
@@ -1209,74 +1200,91 @@
             });
         }
 
-        // الدالة الجديدة للرسم البياني
-        /////////////////////////////////////////
+        function normalizeCorrectOption(rawVal) {
+            if (rawVal === undefined || rawVal === null) return '';
+            const cleaned = String(rawVal).trim();
+            if (!cleaned) return '';
+
+            const map = {
+                '1': '1', '١': '1', 'أ': '1', 'ا': '1', 'a': '1', 'A': '1', 'اختيار 1': '1', 'الخيار 1': '1',
+                '2': '2', '٢': '2', 'ب': '2', 'b': '2', 'B': '2', 'اختيار 2': '2', 'الخيار 2': '2',
+                '3': '3', '٣': '3', 'ج': '3', 'c': '3', 'C': '3', 'اختيار 3': '3', 'الخيار 3': '3',
+                '4': '4', '٤': '4', 'د': '4', 'd': '4', 'D': '4', 'اختيار 4': '4', 'الخيار 4': '4'
+            };
+
+            return map[cleaned] || '';
+        }
 
         async function showQuizStats(quizTitle, courseName) {
             document.getElementById('statsModalTitle').innerText = "📊 تقرير تفصيلي وتحليل إجابات: " + quizTitle;
             const container = document.getElementById('chartsContainer');
             container.innerHTML = '<div class="col-12 text-center py-5"><h4>⏳ جاري حساب النسب وتجهيز التقرير...</h4></div>';
-        
-            const statsModal = new bootstrap.Modal(document.getElementById('statsModal'));
+
+            const statsModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('statsModal'));
             statsModal.show();
-        
+
             const res = await apiCall('getQuizDetailsForDoctor', { quizTitle: quizTitle, courseName: courseName });
-        
+
             if (!res || !res.success) {
                 container.innerHTML = `<div class="col-12 text-center text-danger"><h5>❌ خطأ: ${res?.message || 'تعذر جلب البيانات'}</h5></div>`;
                 return;
             }
-        
+
             const qStats = res.stats || {};
             const correctAnswers = res.correctAnswers || [];
             const questionsMeta = res.questions || res.quizQuestions || [];
-        
+
             const qKeys = Object.keys(qStats);
             if (qKeys.length === 0) {
                 container.innerHTML = '<div class="col-12 text-center text-muted py-5"><h5>لم يقم أي طالب بحل هذا الكويز بعد.</h5></div>';
                 return;
             }
-        
+
             container.innerHTML = '';
-        
+
             qKeys.forEach((qIdx) => {
                 const stat = qStats[qIdx] || { total: 0, options: {} };
                 const idxNum = parseInt(qIdx, 10);
                 const qMeta = questionsMeta[idxNum] || {};
-        
+
                 const questionText =
                     qMeta.question ||
                     qMeta.text ||
                     stat.question ||
                     `السؤال رقم ${idxNum + 1}`;
-        
+
                 const optionTexts = [
                     qMeta.opt1 || qMeta.options?.[0] || 'الاختيار 1',
                     qMeta.opt2 || qMeta.options?.[1] || 'الاختيار 2',
                     qMeta.opt3 || qMeta.options?.[2] || 'الاختيار 3',
                     qMeta.opt4 || qMeta.options?.[3] || 'الاختيار 4'
                 ];
-        
-                const correctOptNum = String(
-                    correctAnswers[idxNum] ?? qMeta.correctAnswer ?? stat.correctAnswer ?? "1"
-                ).trim();
-        
+
+                const rawCorrect =
+                    (Array.isArray(correctAnswers) ? correctAnswers[idxNum] : correctAnswers?.[qIdx]) ??
+                    qMeta.correctAnswer ??
+                    qMeta.correct ??
+                    stat.correctAnswer ??
+                    '';
+
+                const correctOptNum = normalizeCorrectOption(rawCorrect);
+
                 const totalAnswers = Number(stat.total) || 0;
                 const counts = ['1', '2', '3', '4'].map(optKey => Number(stat.options?.[optKey]) || 0);
                 const percentages = counts.map(cnt =>
                     totalAnswers > 0 ? ((cnt / totalAnswers) * 100).toFixed(1) : '0.0'
                 );
-        
+
                 const optionsReportHtml = ['1', '2', '3', '4'].map((optKey, i) => {
-                    const isCorrect = optKey === correctOptNum;
+                    const isCorrect = correctOptNum !== '' && optKey === correctOptNum;
                     const count = counts[i];
                     const pct = percentages[i];
                     const optLabel = optionTexts[i];
-        
+
                     const rowClass = isCorrect
                         ? 'bg-success bg-opacity-10 border-success text-success fw-bold'
                         : 'bg-light border-secondary-subtle text-dark';
-        
+
                     return `
                         <div class="p-2 mb-2 rounded border ${rowClass}">
                             <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
@@ -1300,7 +1308,7 @@
                         </div>
                     `;
                 }).join('');
-        
+
                 const chartDivId = `chart_${qIdx}`;
                 container.innerHTML += `
                     <div class="col-12">
@@ -1322,19 +1330,23 @@
                         </div>
                     </div>
                 `;
-        
+
                 setTimeout(() => {
                     const canvasEl = document.getElementById(chartDivId);
                     if (!canvasEl) return;
                     const ctx = canvasEl.getContext('2d');
-        
+
                     const bgColors = ['1', '2', '3', '4'].map(opt =>
-                        opt === correctOptNum ? 'rgba(25, 135, 84, 0.85)' : 'rgba(13, 110, 253, 0.45)'
+                        (correctOptNum !== '' && opt === correctOptNum)
+                            ? 'rgba(25, 135, 84, 0.85)'
+                            : 'rgba(13, 110, 253, 0.45)'
                     );
                     const borderColors = ['1', '2', '3', '4'].map(opt =>
-                        opt === correctOptNum ? 'rgba(25, 135, 84, 1)' : 'rgba(13, 110, 253, 1)'
+                        (correctOptNum !== '' && opt === correctOptNum)
+                            ? 'rgba(25, 135, 84, 1)'
+                            : 'rgba(13, 110, 253, 1)'
                     );
-        
+
                     new Chart(ctx, {
                         type: 'bar',
                         data: {
@@ -1375,7 +1387,6 @@
                 }, 100);
             });
         }
-        ////////////////////////////////////////
 
         function exportModalTableToExcel() {
             const table = document.getElementById('detailedResultsTable');
@@ -1442,7 +1453,6 @@
             toggleExcelAssignmentFields();
         });
 
-        // ==== التبديل بين التدريب والاسينمنت (الإضافة اليدوية) ====
         function toggleAssignmentFields() {
             const maxAttemptsInput = document.getElementById('quizMaxAttempts');
             const assignmentFields = document.getElementById('assignmentFields');
@@ -1456,7 +1466,6 @@
             }
         }
 
-        // ==== التبديل بين التدريب والاسينمنت (رفع الإكسيل) ====
         function toggleExcelAssignmentFields() {
             const maxAttemptsInput = document.getElementById('excelMaxAttempts');
             const assignmentFields = document.getElementById('excelAssignmentFields');
@@ -1470,7 +1479,6 @@
             }
         }
 
-        // ==== إرسال الكويز اليدوي ====
         function submitDoctorQuiz(event) {
             if (event && event.preventDefault) event.preventDefault();
             const btn = (event && event.target && event.target.tagName === 'BUTTON')
@@ -1547,10 +1555,10 @@
                 }
             });
         }
-        /////////////////////////////////////////////////////////////////////////////////////////////////////////
+
         function groupAttemptsByStudent(rows) {
             const groups = new Map();
-        
+
             rows.forEach((row, index) => {
                 const nid = String(row.nationalId || row.nid || row.id || '').trim();
                 const studentName = String(row.studentName || row.name || '').trim();
@@ -1558,14 +1566,14 @@
                 const course = String(row.courseName || row.course || '').trim();
                 const stuIdentifier = nid || studentName || `unknown_${index}`;
                 const key = `${stuIdentifier}___${quiz}___${course}`;
-        
+
                 const score = Number(row.earnedGrades ?? row.score ?? row.grade ?? 0);
                 const attemptObj = {
                     ...row,
                     _score: isNaN(score) ? 0 : score,
                     _rawIndex: index
                 };
-        
+
                 if (!groups.has(key)) {
                     groups.set(key, {
                         key,
@@ -1584,7 +1592,7 @@
                     }
                 }
             });
-        
+
             return Array.from(groups.values()).map(entry => {
                 entry.attempts.sort((a, b) => {
                     const tA = a.timestamp || a.date ? new Date(a.timestamp || a.date).getTime() : a._rawIndex;
@@ -1598,17 +1606,17 @@
                 return entry;
             });
         }
-        
+
         let groupedStudentAttempts = [];
-        
+
         function openStudentAttemptsModal(encodedKey) {
             const key = decodeURIComponent(encodedKey);
             const studentGroup = groupedStudentAttempts.find(item => item.key === key);
             if (!studentGroup) return;
-        
+
             document.getElementById('attemptsModalTitle').innerText =
                 `محاولات الطالب: ${studentGroup.studentName || studentGroup.nationalId} — ${studentGroup.quizTitle}`;
-        
+
             const tbody = document.getElementById('attemptsModalBody');
             tbody.innerHTML = studentGroup.attempts.map(att => {
                 const isBest = att === studentGroup.bestAttempt;
@@ -1617,7 +1625,7 @@
                         `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${att.answers[qIdx]}</span>`
                       ).join('')
                     : '<span class="text-muted">—</span>';
-        
+
                 return `
                     <tr class="${isBest ? 'table-success fw-bold' : ''}">
                         <td><span class="badge bg-info">المحاولة ${att.attemptNumber}</span></td>
@@ -1628,23 +1636,23 @@
                     </tr>
                 `;
             }).join('');
-        
+
             const modalEl = document.getElementById('studentAttemptsModal');
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
-        
+
         function showQuizDetails(quizKey) {
             const [title, course] = quizKey.split("___");
             const quizResults = allDoctorResults.filter(r => r.quizTitle === title && r.courseName === course);
             const isTraining = quizResults[0]?.quizType === 'training';
-        
+
             document.getElementById('modalQuizTitle').innerHTML = `
                 ${isTraining ? '🎯 تدريب' : '📋 اسينمنت'}: ${title} — ${course}
                 <button class="btn btn-sm btn-light text-success fw-bold ms-3 shadow-sm" onclick="showQuizStats('${title}', '${course}')">📊 تحليل الإجابات</button>
             `;
-        
+
             groupedStudentAttempts = groupAttemptsByStudent(quizResults);
-        
+
             const tbody = document.getElementById('modalResultsBody');
             tbody.innerHTML = groupedStudentAttempts.map(entry => {
                 const best = entry.bestAttempt;
@@ -1653,7 +1661,7 @@
                         `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${best.answers[qIdx]}</span>`
                       ).join('')
                     : '<span class="text-muted">—</span>';
-        
+
                 return `
                     <tr>
                         <td><b>${best.studentName || entry.studentName}</b></td>
@@ -1670,41 +1678,9 @@
                     </tr>
                 `;
             }).join('');
-        
+
             bootstrap.Modal.getOrCreateInstance(document.getElementById('quizDetailsModal')).show();
         }
     </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
