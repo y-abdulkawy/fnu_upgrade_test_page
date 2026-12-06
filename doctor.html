@@ -398,7 +398,7 @@
                                 <table class="table table-bordered table-striped align-middle text-center" id="detailedResultsTable">
                                     <thead class="table-dark">
                                         <tr>
-                                            <th>الطالب</th><th>الرقم القومي</th><th>المحاولة</th><th>الدرجة</th><th>النسبة</th><th>تفاصيل الإجابات</th>
+                                            <th>الطالب</th><th>الرقم القومي</th><th>المحاولة</th><th>الدرجة</th><th>النسبة</th>
                                         </tr>
                                     </thead>
                                     <tbody id="modalResultsBody"></tbody>
@@ -1522,7 +1522,7 @@
 
                         const loginBtn = document.getElementById('loginBtn');
                         if (loginBtn) loginBtn.style.background = newColor;
-                        document.body.style.background = `linear-gradient(135deg, hsl(${randomHue}, 80%, 92%), hsl(${randomHue}, 80%, 86%))`;
+
                         localStorage.setItem('fnu_last_commit', latestCommitHash);
                     }
                 }
@@ -1965,11 +1965,6 @@
             const tbody = document.getElementById('modalResultsBody');
             tbody.innerHTML = groupedStudentAttempts.map(entry => {
                 const best = entry.bestAttempt;
-                const answersHtml = best.answers && Object.keys(best.answers).length > 0
-                    ? Object.keys(best.answers).map(qIdx =>
-                        `<span class="badge bg-secondary m-1">س${parseInt(qIdx) + 1}: ${best.answers[qIdx]}</span>`
-                      ).join('')
-                    : '<span class="text-muted">—</span>';
 
                 return `
                     <tr>
@@ -1983,7 +1978,6 @@
                         </td>
                         <td><span class="badge bg-primary fs-6">${best.earnedGrades ?? best._score}</span></td>
                         <td><span class="badge ${parseFloat(best.percentage) >= 50 ? 'bg-success' : 'bg-danger'}">${best.percentage}</span></td>
-                        <td style="text-align: right;">${answersHtml}</td>
                     </tr>
                 `;
             }).join('');
