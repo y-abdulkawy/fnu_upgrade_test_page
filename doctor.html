@@ -1522,7 +1522,7 @@
 
                         const loginBtn = document.getElementById('loginBtn');
                         if (loginBtn) loginBtn.style.background = newColor;
-
+                        document.body.style.background = `linear-gradient(135deg, hsl(${randomHue}, 80%, 92%), hsl(${randomHue}, 80%, 86%))`;
                         localStorage.setItem('fnu_last_commit', latestCommitHash);
                     }
                 }
