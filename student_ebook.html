@@ -130,14 +130,19 @@
 
             <form id="stuRegForm" onsubmit="handleStudentReg(event)">
                 <div class="row g-3">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label class="form-label fw-bold">الاسم رباعياً (بالعربي):</label>
                         <input type="text" id="stuFullName" class="form-control" placeholder="مثال: محمد أحمد علي حسن" maxlength="60" required autocomplete="off" oninput="filterArabicOnlyInput(this)" onpaste="handleArabicPaste(event, this)" onkeypress="return blockNonArabicKey(event)">
                         <small class="text-muted">✍️ الاسم بالعربية فقط، 4 أجزاء</small>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label class="form-label fw-bold">الرقم القومي (ثابت):</label>
                         <input type="text" id="stuNationalId" class="form-control" maxlength="14" readonly required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">كود الطالب (اختياري):</label>
+                        <input type="text" id="stuCode" class="form-control" maxlength="9" inputmode="numeric" pattern="\d{9}" placeholder="9 أرقام (اختياري)" autocomplete="off" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 9)">
+                        <small class="text-muted">🔢 اختياري — 9 أرقام فقط</small>
                     </div>
 
                     <div class="col-12">
