@@ -1,4 +1,4 @@
-updated
+
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -366,7 +366,7 @@ updated
                                 </tr>
                             </thead>
                             <tbody id="myQuizzesBody">
-                                <tr><td colspan="5" class="text-center text-muted">جاري التحميل...</td></tr>
+                                <tr><td colspan="4" class="text-center text-muted">جاري التحميل...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1011,17 +1011,6 @@ updated
                         }
                     }
 
-                    quizNames.forEach(qTitle => {
-                        const gq = groupedQuizzes[qTitle];
-                        saveUploadedQuizToLocalCache({
-                            quizTitle: gq.quizTitle,
-                            courseName: gq.courseName,
-                            questionsCount: Array.isArray(gq.questions) ? gq.questions.length : 0,
-                            date: new Date().toLocaleString('ar-EG'),
-                            doctorNationalId: currentDoctor?.nationalId || '',
-                            doctorName: currentDoctor?.name || ''
-                        });
-                    });
                     btn.disabled = false;
                     btn.innerText = '🚀 رفع من الإكسيل';
                     alertDiv.className = 'alert alert-success mt-3 d-block';
@@ -1060,34 +1049,6 @@ updated
             };
 
             reader.readAsArrayBuffer(file);
-        }
-
-        const DOCTOR_UPLOADED_QUIZZES_KEY = 'fnu_doctor_uploaded_quizzes_v1';
-
-        function saveUploadedQuizToLocalCache(quizItem) {
-            try {
-                if (!quizItem || !quizItem.quizTitle) return;
-                const existing = JSON.parse(localStorage.getItem(DOCTOR_UPLOADED_QUIZZES_KEY) || '[]');
-                const arr = Array.isArray(existing) ? existing : [];
-                const filtered = arr.filter(x =>
-                    !(String(x.quizTitle || '').trim() === String(quizItem.quizTitle || '').trim() &&
-                      String(x.courseName || '').trim() === String(quizItem.courseName || '').trim() &&
-                      String(x.doctorNationalId || '') === String(quizItem.doctorNationalId || ''))
-                );
-                filtered.unshift(quizItem);
-                localStorage.setItem(DOCTOR_UPLOADED_QUIZZES_KEY, JSON.stringify(filtered));
-            } catch (_) {}
-        }
-
-        function getUploadedQuizzesFromLocalCache(doctorNationalId) {
-            try {
-                const raw = JSON.parse(localStorage.getItem(DOCTOR_UPLOADED_QUIZZES_KEY) || '[]');
-                if (!Array.isArray(raw)) return [];
-                if (!doctorNationalId) return raw;
-                return raw.filter(x => !x.doctorNationalId || String(x.doctorNationalId) === String(doctorNationalId));
-            } catch (_) {
-                return [];
-            }
         }
 
         function loadMyUploads() {
@@ -1228,15 +1189,10 @@ updated
                     }).join('');
                 };
 
-                const localCached = getUploadedQuizzesFromLocalCache(currentDoctor?.nationalId);
-
                 apiCall('fetchQuizzesForDoctor', { nationalId: currentDoctor.nationalId }).then(async res => {
                     const rawList = res?.quizzes || res?.data || res?.items || [];
-                    let combinedList = [...localCached];
-
                     if (res && res.success && Array.isArray(rawList) && rawList.length > 0) {
-                        combinedList = combinedList.concat(rawList);
-                        renderQuizzesTable(combinedList);
+                        renderQuizzesTable(rawList);
                         return;
                     }
 
@@ -1256,17 +1212,7 @@ updated
                             questionsCount: r.answers && typeof r.answers === 'object' ? Object.keys(r.answers).length : 0,
                             date: r.date || r.timestamp || '—'
                         }));
-                        combinedList = combinedList.concat(fallbackQuizzes);
-                    }
-
-                    if (combinedList.length > 0) {
-                        renderQuizzesTable(combinedList);
-                    } else {
-                        quizzesBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
-                    }
-                }).catch(() => {
-                    if (localCached.length > 0) {
-                        renderQuizzesTable(localCached);
+                        renderQuizzesTable(fallbackQuizzes);
                     } else {
                         quizzesBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
                     }
@@ -1695,14 +1641,6 @@ updated
                 alertDiv.className = res.success ? 'alert alert-success mt-3' : 'alert alert-danger mt-3';
                 alertDiv.innerText = res.message;
                 if (res.success) {
-                    saveUploadedQuizToLocalCache({
-                        quizTitle: title,
-                        courseName: course,
-                        questionsCount: questions.length,
-                        date: new Date().toLocaleString('ar-EG'),
-                        doctorNationalId: currentDoctor?.nationalId || '',
-                        doctorName: currentDoctor?.name || ''
-                    });
                     document.getElementById('quizTitle').value = '';
                     document.getElementById('quizCourse').value = '';
                     document.getElementById('quizStartDate').value = '';
@@ -2175,7 +2113,5 @@ updated
     </script>
 </body>
 </html>
-
-Analyzing
 
 Analyzing
