@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -361,7 +362,7 @@
                                     <th>المقرر</th>
                                     <th>عدد الأسئلة</th>
                                     <th>تاريخ الرفع</th>
-                                    <th>إعادة استخدام</th>
+                                    <th>إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="myQuizzesBody">
@@ -1241,12 +1242,14 @@
                         const rawCount = Number(item.questionsCount ?? item.questionCount ?? item.count ?? 0);
                         const dateVal = item.date || item.createdAt || item.timestamp || '—';
 
+                        const itemHidden = item.isHidden === true || String(item.isHidden).toLowerCase() === 'true';
                         if (!groupedMap.has(key)) {
                             groupedMap.set(key, {
                                 quizTitle: title || 'بدون عنوان',
                                 courseName: course || '—',
                                 questionsCount: rawCount > 0 ? rawCount : 1,
-                                date: dateVal
+                                date: dateVal,
+                                isHidden: itemHidden
                             });
                         } else {
                             const existing = groupedMap.get(key);
@@ -1257,6 +1260,9 @@
                             }
                             if ((!existing.date || existing.date === '—') && dateVal && dateVal !== '—') {
                                 existing.date = dateVal;
+                            }
+                            if (item.isHidden !== undefined) {
+                                existing.isHidden = itemHidden;
                             }
                         }
                     });
@@ -1270,13 +1276,23 @@
                     quizzesBody.innerHTML = rows.map(q => {
                         const encTitle = encodeURIComponent(q.quizTitle);
                         const encCourse = encodeURIComponent(q.courseName);
+                        const isHidden = q.isHidden === true;
+                        const visBtnClass = isHidden ? 'btn-success' : 'btn-danger';
+                        const visBtnText = isHidden ? '👁️ إظهار' : '🙈 إخفاء';
                         return `
-                            <tr>
-                                <td><b>${q.quizTitle}</b></td>
+                            <tr class="${isHidden ? 'table-secondary' : ''}">
+                                <td>
+                                    <b>${q.quizTitle}</b>
+                                    ${isHidden ? '<span class="badge bg-secondary ms-1">مخفي عن الطلاب</span>' : ''}
+                                </td>
                                 <td><span class="badge bg-secondary">${q.courseName}</span></td>
                                 <td><span class="badge bg-success">${q.questionsCount} أسئلة</span></td>
                                 <td><small>${q.date}</small></td>
                                 <td class="text-nowrap">
+                                    <button type="button" class="btn btn-sm ${visBtnClass} fw-bold me-1"
+                                            onclick="toggleQuizVisibility(decodeURIComponent('${encTitle}'), decodeURIComponent('${encCourse}'), this)">
+                                        ${visBtnText}
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-outline-primary fw-bold me-1"
                                             onclick="loadQuizIntoManualForm(decodeURIComponent('${encTitle}'), decodeURIComponent('${encCourse}'))">
                                         ♻️ إعادة تحميل
@@ -1335,6 +1351,35 @@
                     }
                 });
             }
+        }
+
+        function toggleQuizVisibility(quizTitle, courseName, btnElement) {
+            if (btnElement) {
+                btnElement.disabled = true;
+                btnElement.innerText = '...';
+            }
+
+            apiCall('toggleQuizVisibility', {
+                nationalId: currentDoctor.nationalId,
+                quizTitle: quizTitle,
+                courseName: courseName
+            }).then(res => {
+                if (res && res.success) {
+                    loadMyUploads();
+                } else {
+                    alert(res?.message || 'تعذر تغيير حالة الكويز');
+                    if (btnElement) {
+                        btnElement.disabled = false;
+                        btnElement.innerText = 'إعادة محاولة';
+                    }
+                }
+            }).catch(() => {
+                alert('حدث خطأ في الاتصال بالسيرفر');
+                if (btnElement) {
+                    btnElement.disabled = false;
+                    btnElement.innerText = 'إعادة محاولة';
+                }
+            });
         }
 
         function toggleFileVisibility(courseName, academicYear, fileName, fileTitle, btnElement) {
@@ -2253,4 +2298,4 @@
 </html>
 
 Analyzing
-Summarizing updated script and interface files
+Configuring course visibility controls
