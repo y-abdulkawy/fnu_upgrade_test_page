@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -366,7 +365,7 @@
                                 </tr>
                             </thead>
                             <tbody id="myQuizzesBody">
-                                <tr><td colspan="4" class="text-center text-muted">جاري التحميل...</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted">جاري التحميل...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -762,21 +761,62 @@
             }
         }
 
+        function updateQuestionOptionsCount(selectEl) {
+            const card = selectEl.closest('.question-item');
+            if (!card) return;
+            const count = Math.max(2, Math.min(4, parseInt(selectEl.value, 10) || 4));
+            const opt3Wrap = card.querySelector('.q-opt3-wrap');
+            const opt4Wrap = card.querySelector('.q-opt4-wrap');
+            const opt3Input = card.querySelector('.q-opt3');
+            const opt4Input = card.querySelector('.q-opt4');
+            const correctSel = card.querySelector('.q-correct');
+
+            if (opt3Wrap && opt3Input) {
+                const show3 = count >= 3;
+                opt3Wrap.classList.toggle('d-none', !show3);
+                opt3Input.required = show3;
+                if (!show3) opt3Input.value = '';
+            }
+            if (opt4Wrap && opt4Input) {
+                const show4 = count >= 4;
+                opt4Wrap.classList.toggle('d-none', !show4);
+                opt4Input.required = show4;
+                if (!show4) opt4Input.value = '';
+            }
+            if (correctSel) {
+                const prevVal = parseInt(correctSel.value, 10) || 1;
+                const labels = ['الاختيار الأول', 'الاختيار الثاني', 'الاختيار الثالث', 'الاختيار الرابع'];
+                correctSel.innerHTML = '';
+                for (let i = 1; i <= count; i++) {
+                    correctSel.innerHTML += `<option value="${i}">${labels[i - 1]}</option>`;
+                }
+                correctSel.value = String(prevVal <= count ? prevVal : 1);
+            }
+        }
+
         function addQuestionForm() {
             const container = document.getElementById('questionsContainer');
             const qIndex = container.children.length + 1;
             const html = `
                 <div class="question-item" id="q_${qIndex}">
-                    <div class="d-flex justify-content-between mb-2">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                         <h6 class="fw-bold text-primary mb-0">السؤال رقم ${qIndex}</h6>
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.question-item').remove()">❌ حذف</button>
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="small text-muted mb-0">عدد الاختيارات:</label>
+                            <select class="form-select form-select-sm q-options-count" style="width: auto;" onchange="updateQuestionOptionsCount(this)">
+                                <option value="2">2 (صح/خطأ)</option>
+                                <option value="3">3 اختيارات</option>
+                                <option value="4" selected>4 اختيارات</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.question-item').remove()">❌ حذف</button>
+                        </div>
                     </div>
                     <div class="mb-2"><input type="text" class="form-control q-text" placeholder="نص السؤال..." required></div>
                     <div class="row g-2 mb-2">
                         <div class="col-md-6"><input type="text" class="form-control q-opt1" placeholder="الاختيار الأول" required></div>
                         <div class="col-md-6"><input type="text" class="form-control q-opt2" placeholder="الاختيار الثاني" required></div>
-                        <div class="col-md-6"><input type="text" class="form-control q-opt3" placeholder="الاختيار الثالث" required></div>
-                        <div class="col-md-6"><input type="text" class="form-control q-opt4" placeholder="الاختيار الرابع" required></div>
+                        <div class="col-md-6 q-opt3-wrap"><input type="text" class="form-control q-opt3" placeholder="الاختيار الثالث" required></div>
+                        <div class="col-md-6 q-opt4-wrap"><input type="text" class="form-control q-opt4" placeholder="الاختيار الرابع" required></div>
                     </div>
                     <div class="row g-2">
                         <div class="col-md-6">
@@ -812,7 +852,8 @@
                     "اختيار 3",
                     "اختيار 4",
                     "رقم الإجابة الصح (1-4)",
-                    "الدرجة"
+                    "الدرجة",
+                    "عدد الاختيارات (2-4)"
                 ],
                 [
                     "كويز 1 (تدريبي)",
@@ -822,7 +863,17 @@
                     "",
                     "ما هو الرمز الكيميائي للماء؟",
                     "H2O", "CO2", "O2", "NaCl",
-                    1, 2
+                    1, 2, 4
+                ],
+                [
+                    "كويز 1 (تدريبي)",
+                    "training",
+                    "",
+                    "",
+                    "",
+                    "الماء يتجمد عند درجة صفر مئوية؟",
+                    "صح", "خطأ", "", "",
+                    1, 1, 2
                 ],
                 [
                     "اسينمنت 1",
@@ -831,8 +882,8 @@
                     "2026-12-12 23:59",
                     60,
                     "وحدة قياس القوة هي؟",
-                    "النيوتن", "الجول", "الواط", "الباسكال",
-                    1, 2
+                    "النيوتن", "الجول", "الواط", "",
+                    1, 2, 3
                 ]
             ];
             const ws = XLSX.utils.aoa_to_sheet(data);
@@ -981,13 +1032,25 @@
                             };
                         }
 
+                        const opt1Val = row[6] ? String(row[6]).trim() : "";
+                        const opt2Val = row[7] ? String(row[7]).trim() : "";
+                        const opt3Val = row[8] ? String(row[8]).trim() : "";
+                        const opt4Val = row[9] ? String(row[9]).trim() : "";
+                        const rawOptCount = parseInt(row[12], 10);
+                        let optionsCount = (!isNaN(rawOptCount) && rawOptCount >= 2 && rawOptCount <= 4)
+                            ? rawOptCount
+                            : (opt4Val ? 4 : (opt3Val ? 3 : 2));
+                        let correctAns = parseInt(row[10], 10) || 1;
+                        if (correctAns > optionsCount) correctAns = 1;
+
                         groupedQuizzes[quizName].questions.push({
                             question: String(row[5]).trim(),
-                            opt1: row[6] ? String(row[6]).trim() : "",
-                            opt2: row[7] ? String(row[7]).trim() : "",
-                            opt3: row[8] ? String(row[8]).trim() : "",
-                            opt4: row[9] ? String(row[9]).trim() : "",
-                            correctAnswer: parseInt(row[10], 10) || 1,
+                            opt1: opt1Val,
+                            opt2: opt2Val,
+                            opt3: optionsCount >= 3 ? opt3Val : "",
+                            opt4: optionsCount >= 4 ? opt4Val : "",
+                            optionsCount: optionsCount,
+                            correctAnswer: correctAns,
                             grade: parseInt(row[11], 10) || 1
                         });
                     }
@@ -1011,6 +1074,17 @@
                         }
                     }
 
+                    quizNames.forEach(qTitle => {
+                        const gq = groupedQuizzes[qTitle];
+                        saveUploadedQuizToLocalCache({
+                            quizTitle: gq.quizTitle,
+                            courseName: gq.courseName,
+                            questionsCount: Array.isArray(gq.questions) ? gq.questions.length : 0,
+                            date: new Date().toLocaleString('ar-EG'),
+                            doctorNationalId: currentDoctor?.nationalId || '',
+                            doctorName: currentDoctor?.name || ''
+                        });
+                    });
                     btn.disabled = false;
                     btn.innerText = '🚀 رفع من الإكسيل';
                     alertDiv.className = 'alert alert-success mt-3 d-block';
@@ -1049,6 +1123,34 @@
             };
 
             reader.readAsArrayBuffer(file);
+        }
+
+        const DOCTOR_UPLOADED_QUIZZES_KEY = 'fnu_doctor_uploaded_quizzes_v1';
+
+        function saveUploadedQuizToLocalCache(quizItem) {
+            try {
+                if (!quizItem || !quizItem.quizTitle) return;
+                const existing = JSON.parse(localStorage.getItem(DOCTOR_UPLOADED_QUIZZES_KEY) || '[]');
+                const arr = Array.isArray(existing) ? existing : [];
+                const filtered = arr.filter(x =>
+                    !(String(x.quizTitle || '').trim() === String(quizItem.quizTitle || '').trim() &&
+                      String(x.courseName || '').trim() === String(quizItem.courseName || '').trim() &&
+                      String(x.doctorNationalId || '') === String(quizItem.doctorNationalId || ''))
+                );
+                filtered.unshift(quizItem);
+                localStorage.setItem(DOCTOR_UPLOADED_QUIZZES_KEY, JSON.stringify(filtered));
+            } catch (_) {}
+        }
+
+        function getUploadedQuizzesFromLocalCache(doctorNationalId) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(DOCTOR_UPLOADED_QUIZZES_KEY) || '[]');
+                if (!Array.isArray(raw)) return [];
+                if (!doctorNationalId) return raw;
+                return raw.filter(x => !x.doctorNationalId || String(x.doctorNationalId) === String(doctorNationalId));
+            } catch (_) {
+                return [];
+            }
         }
 
         function loadMyUploads() {
@@ -1189,10 +1291,15 @@
                     }).join('');
                 };
 
+                const localCached = getUploadedQuizzesFromLocalCache(currentDoctor?.nationalId);
+
                 apiCall('fetchQuizzesForDoctor', { nationalId: currentDoctor.nationalId }).then(async res => {
                     const rawList = res?.quizzes || res?.data || res?.items || [];
+                    let combinedList = [...localCached];
+
                     if (res && res.success && Array.isArray(rawList) && rawList.length > 0) {
-                        renderQuizzesTable(rawList);
+                        combinedList = combinedList.concat(rawList);
+                        renderQuizzesTable(combinedList);
                         return;
                     }
 
@@ -1212,7 +1319,17 @@
                             questionsCount: r.answers && typeof r.answers === 'object' ? Object.keys(r.answers).length : 0,
                             date: r.date || r.timestamp || '—'
                         }));
-                        renderQuizzesTable(fallbackQuizzes);
+                        combinedList = combinedList.concat(fallbackQuizzes);
+                    }
+
+                    if (combinedList.length > 0) {
+                        renderQuizzesTable(combinedList);
+                    } else {
+                        quizzesBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
+                    }
+                }).catch(() => {
+                    if (localCached.length > 0) {
+                        renderQuizzesTable(localCached);
                     } else {
                         quizzesBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا يوجد كويزات مرفوعة.</td></tr>';
                     }
@@ -1602,15 +1719,19 @@
                 if (new Date(startDate) >= new Date(endDate)) return alert("تاريخ البداية لازم يكون قبل النهاية");
             }
 
-            const questions = Array.from(document.querySelectorAll('.question-item')).map(item => ({
-                question: item.querySelector('.q-text').value.trim(),
-                opt1: item.querySelector('.q-opt1').value.trim(),
-                opt2: item.querySelector('.q-opt2').value.trim(),
-                opt3: item.querySelector('.q-opt3').value.trim(),
-                opt4: item.querySelector('.q-opt4').value.trim(),
-                correctAnswer: parseInt(item.querySelector('.q-correct').value, 10),
-                grade: parseInt(item.querySelector('.q-grade').value, 10)
-            }));
+            const questions = Array.from(document.querySelectorAll('.question-item')).map(item => {
+                const optionsCount = Math.max(2, Math.min(4, parseInt(item.querySelector('.q-options-count')?.value, 10) || 4));
+                return {
+                    question: item.querySelector('.q-text').value.trim(),
+                    opt1: item.querySelector('.q-opt1').value.trim(),
+                    opt2: item.querySelector('.q-opt2').value.trim(),
+                    opt3: optionsCount >= 3 ? item.querySelector('.q-opt3').value.trim() : '',
+                    opt4: optionsCount >= 4 ? item.querySelector('.q-opt4').value.trim() : '',
+                    optionsCount: optionsCount,
+                    correctAnswer: parseInt(item.querySelector('.q-correct').value, 10),
+                    grade: parseInt(item.querySelector('.q-grade').value, 10)
+                };
+            });
 
             if (questions.length === 0) return alert("أضف سؤالاً واحداً على الأقل");
 
@@ -1641,6 +1762,14 @@
                 alertDiv.className = res.success ? 'alert alert-success mt-3' : 'alert alert-danger mt-3';
                 alertDiv.innerText = res.message;
                 if (res.success) {
+                    saveUploadedQuizToLocalCache({
+                        quizTitle: title,
+                        courseName: course,
+                        questionsCount: questions.length,
+                        date: new Date().toLocaleString('ar-EG'),
+                        doctorNationalId: currentDoctor?.nationalId || '',
+                        doctorName: currentDoctor?.name || ''
+                    });
                     document.getElementById('quizTitle').value = '';
                     document.getElementById('quizCourse').value = '';
                     document.getElementById('quizStartDate').value = '';
@@ -2014,7 +2143,8 @@
                         "اختيار 3",
                         "اختيار 4",
                         "رقم الإجابة الصح (1-4)",
-                        "الدرجة"
+                        "الدرجة",
+                        "عدد الاختيارات (2-4)"
                     ]
                 ];
 
@@ -2025,6 +2155,7 @@
                         q.opt3 ?? q.options?.[2] ?? '',
                         q.opt4 ?? q.options?.[3] ?? ''
                     ];
+                    const optCount = Math.max(2, Math.min(4, parseInt(q.optionsCount, 10) || (Array.isArray(q.options) ? q.options.length : (opts[3] ? 4 : (opts[2] ? 3 : 2)))));
                     const normCorrect = normalizeCorrectOption(
                         correctAnswers[idx] ?? q.correctAnswer ?? q.correct ?? '1'
                     ) || '1';
@@ -2039,10 +2170,11 @@
                         q.question || q.text || `السؤال ${idx + 1}`,
                         opts[0],
                         opts[1],
-                        opts[2],
-                        opts[3],
+                        optCount >= 3 ? opts[2] : '',
+                        optCount >= 4 ? opts[3] : '',
                         Number(normCorrect),
-                        grade
+                        grade,
+                        optCount
                     ]);
                 });
 
@@ -2096,11 +2228,17 @@
                     ) || '1';
                     const grade = Number(q.grade ?? q.points ?? 1) || 1;
 
+                    const optCount = Math.max(2, Math.min(4, parseInt(q.optionsCount, 10) || (Array.isArray(q.options) ? q.options.length : (opts[3] ? 4 : (opts[2] ? 3 : 2)))));
+                    const countSel = card.querySelector('.q-options-count');
+                    if (countSel) {
+                        countSel.value = String(optCount);
+                        updateQuestionOptionsCount(countSel);
+                    }
                     card.querySelector('.q-text').value = q.question || q.text || '';
                     card.querySelector('.q-opt1').value = opts[0];
                     card.querySelector('.q-opt2').value = opts[1];
-                    card.querySelector('.q-opt3').value = opts[2];
-                    card.querySelector('.q-opt4').value = opts[3];
+                    if (optCount >= 3) card.querySelector('.q-opt3').value = opts[2];
+                    if (optCount >= 4) card.querySelector('.q-opt4').value = opts[3];
                     card.querySelector('.q-correct').value = normCorrect;
                     card.querySelector('.q-grade').value = grade;
                 });
@@ -2115,3 +2253,4 @@
 </html>
 
 Analyzing
+Summarizing updated script and interface files
