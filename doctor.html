@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -175,17 +174,94 @@
 
                     <ul class="nav nav-pills mb-4 border-bottom pb-3" id="quizMethods" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active fw-bold" id="manual-tab" data-bs-toggle="pill" data-bs-target="#manual-quiz" type="button" role="tab">✍️ إضافة أسئلة يدوياً</button>
+                            <button class="nav-link active fw-bold" id="excel-tab" data-bs-toggle="pill" data-bs-target="#excel-quiz" type="button" role="tab">📁 رفع كويز من ملف (Excel/CSV)</button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-bold" id="excel-tab" data-bs-toggle="pill" data-bs-target="#excel-quiz" type="button" role="tab">📁 رفع كويز من ملف (Excel/CSV)</button>
+                        <li class="nav-item d-none" role="presentation">
+                            <button class="nav-link fw-bold" id="manual-tab" data-bs-toggle="pill" data-bs-target="#manual-quiz" type="button" role="tab">✍️ إضافة أسئلة يدوياً</button>
                         </li>
                     </ul>
 
                     <div class="tab-content" id="quizMethodsContent">
 
-                        <!-- الطريقة الأولى: إضافة يدوية -->
-                        <div class="tab-pane fade show active" id="manual-quiz" role="tabpanel">
+                        <!-- الطريقة الأولى: رفع إكسيل (الافتراضية والنشطة) -->
+                        <div class="tab-pane fade show active" id="excel-quiz" role="tabpanel">
+                            <div class="alert alert-info py-2 small">
+                                <strong>💡 طريقة الاستخدام:</strong> حمل النموذج، املأ الأسئلة، ثم ارفع الملف هنا.
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">المقرر:</label>
+                                    <select id="excelQuizCourse" class="form-select" onchange="updateLevels('excelQuizCourse', 'excelLevelBox', 'excel-lvl-chk')">
+                                        <option value="">اختر المقرر...</option>
+                                    </select>
+                                </div>
+
+                                <!-- اختيار النوع لرفع الإكسيل -->
+                                <div class="col-12 mt-2">
+                                    <label class="form-label fw-bold">🎯 نوع الكويز:</label>
+                                    <div class="d-flex flex-wrap gap-3 p-3 rounded border" style="background-color: #e9eef5; border-color: #cbd5e1 !important;">
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
+                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="training" id="excelTypeTraining" checked onchange="toggleExcelAssignmentFields()">
+                                            <label class="form-check-label fw-bold" for="excelTypeTraining">
+                                                🎯 أسئلة للتدريب — (لا يعطي درجات رسمية)
+                                            </label>
+                                        </div>
+                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
+                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="assignment" id="excelTypeAssignment" onchange="toggleExcelAssignmentFields()">
+                                            <label class="form-check-label fw-bold text-danger" for="excelTypeAssignment">
+                                                📋 Assignment/واجبات
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mt-2">
+                                    <label class="form-label fw-bold">المستويات (يمكن اختيار أكثر من مستوى):</label>
+                                    <div id="excelLevelBox" class="levels-box">
+                                        <span class="text-muted small">اختر المقرر أولاً...</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- تاريخ ووقت البداية والنهاية ومدة الكويز لرفع الإكسيل -->
+                            <div id="excelAssignmentFields" class="row g-2 p-3 mb-3 bg-warning bg-opacity-10 rounded border border-warning d-none">
+                                <div class="col-md-4">
+                                    <label for="excelStartDate" class="form-label fw-bold">📅 تاريخ ووقت البداية:</label>
+                                    <input type="datetime-local" id="excelStartDate" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="excelEndDate" class="form-label fw-bold">📅 تاريخ ووقت النهاية:</label>
+                                    <input type="datetime-local" id="excelEndDate" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="excelDurationMinutes" class="form-label fw-bold">⏱️ المدة (بالدقائق):</label>
+                                    <input type="number" id="excelDurationMinutes" class="form-control" value="60" min="1" max="240">
+                                    <small class="text-muted">يُستخدم إذا لم يُحدد في ملف الإكسيل</small>
+                                </div>
+                            </div>
+
+                            <!-- عدد مرات الإتاحة المسموحة للطالب -->
+                            <div class="mb-3">
+                                <label for="excelMaxAttempts" class="form-label fw-bold">🔁 عدد مرات الإتاحة المسموحة للطالب:</label>
+                                <input type="number" id="excelMaxAttempts" class="form-control" min="0" step="1" value="1">
+                                <div class="form-text">
+                                    اكتب <strong>0</strong> لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل <strong>1</strong> أو <strong>2</strong> أو <strong>3</strong>) لتقييد عدد المحاولات.
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 align-items-end flex-wrap">
+                                <div class="flex-grow-1" style="min-width: 250px;">
+                                    <label class="form-label fw-bold">ملف الإكسيل:</label>
+                                    <input type="file" id="excelQuizFile" class="form-control" accept=".xlsx, .xls, .csv">
+                                </div>
+                                <button type="button" class="btn btn-outline-primary fw-bold" onclick="downloadQuizTemplate()">⬇️ تحميل النموذج</button>
+                                <button type="button" class="btn btn-success fw-bold" id="uploadExcelBtn" onclick="uploadExcelQuiz()">🚀 رفع من الإكسيل</button>
+                            </div>
+                            <div id="excelAlert" class="alert d-none mt-3"></div>
+                        </div>
+
+                        <!-- الطريقة الثانية: إضافة يدوية (مخفية ومحتفظ بها في الكود) -->
+                        <div class="tab-pane fade d-none" id="manual-quiz" role="tabpanel">
                             <div class="row mb-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold">عنوان الكويز:</label>
@@ -260,83 +336,6 @@
                                 <button type="button" class="btn btn-success fw-bold" onclick="submitDoctorQuiz(event)">🚀 رفع الكويز</button>
                             </div>
                             <div id="quizAlert" class="alert d-none mt-3"></div>
-                        </div>
-
-                        <!-- الطريقة الثانية: رفع إكسيل -->
-                        <div class="tab-pane fade" id="excel-quiz" role="tabpanel">
-                            <div class="alert alert-info py-2 small">
-                                <strong>💡 طريقة الاستخدام:</strong> حمل النموذج، املأ الأسئلة، ثم ارفع الملف هنا.
-                            </div>
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold">المقرر:</label>
-                                    <select id="excelQuizCourse" class="form-select" onchange="updateLevels('excelQuizCourse', 'excelLevelBox', 'excel-lvl-chk')">
-                                        <option value="">اختر المقرر...</option>
-                                    </select>
-                                </div>
-
-                                <!-- اختيار النوع لرفع الإكسيل -->
-                                <div class="col-12 mt-2">
-                                    <label class="form-label fw-bold">🎯 نوع الكويز:</label>
-                                    <div class="d-flex flex-wrap gap-3 p-3 rounded border" style="background-color: #e9eef5; border-color: #cbd5e1 !important;">
-                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
-                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="training" id="excelTypeTraining" checked onchange="toggleExcelAssignmentFields()">
-                                            <label class="form-check-label fw-bold" for="excelTypeTraining">
-                                                🎯 أسئلة للتدريب — (لا يعطي درجات رسمية)
-                                            </label>
-                                        </div>
-                                        <div class="form-check quiz-type-option flex-grow-1 m-0">
-                                            <input class="form-check-input excel-quiz-type-radio" type="radio" name="excelQuizType" value="assignment" id="excelTypeAssignment" onchange="toggleExcelAssignmentFields()">
-                                            <label class="form-check-label fw-bold text-danger" for="excelTypeAssignment">
-                                                📋 Assignment/واجبات
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12 mt-2">
-                                    <label class="form-label fw-bold">المستويات (يمكن اختيار أكثر من مستوى):</label>
-                                    <div id="excelLevelBox" class="levels-box">
-                                        <span class="text-muted small">اختر المقرر أولاً...</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- تاريخ ووقت البداية والنهاية ومدة الكويز لرفع الإكسيل -->
-                            <div id="excelAssignmentFields" class="row g-2 p-3 mb-3 bg-warning bg-opacity-10 rounded border border-warning d-none">
-                                <div class="col-md-4">
-                                    <label for="excelStartDate" class="form-label fw-bold">📅 تاريخ ووقت البداية:</label>
-                                    <input type="datetime-local" id="excelStartDate" class="form-control">
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="excelEndDate" class="form-label fw-bold">📅 تاريخ ووقت النهاية:</label>
-                                    <input type="datetime-local" id="excelEndDate" class="form-control">
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="excelDurationMinutes" class="form-label fw-bold">⏱️ المدة (بالدقائق):</label>
-                                    <input type="number" id="excelDurationMinutes" class="form-control" value="60" min="1" max="240">
-                                    <small class="text-muted">يُستخدم إذا لم يُحدد في ملف الإكسيل</small>
-                                </div>
-                            </div>
-
-                            <!-- عدد مرات الإتاحة المسموحة للطالب -->
-                            <div class="mb-3">
-                                <label for="excelMaxAttempts" class="form-label fw-bold">🔁 عدد مرات الإتاحة المسموحة للطالب:</label>
-                                <input type="number" id="excelMaxAttempts" class="form-control" min="0" step="1" value="1">
-                                <div class="form-text">
-                                    اكتب <strong>0</strong> لفتح المحاولات بلا حد أقصى، أو اكتب رقماً محدداً (مثل <strong>1</strong> أو <strong>2</strong> أو <strong>3</strong>) لتقييد عدد المحاولات.
-                                </div>
-                            </div>
-
-                            <div class="d-flex gap-2 align-items-end flex-wrap">
-                                <div class="flex-grow-1" style="min-width: 250px;">
-                                    <label class="form-label fw-bold">ملف الإكسيل:</label>
-                                    <input type="file" id="excelQuizFile" class="form-control" accept=".xlsx, .xls, .csv">
-                                </div>
-                                <button type="button" class="btn btn-outline-primary fw-bold" onclick="downloadQuizTemplate()">⬇️ تحميل النموذج</button>
-                                <button type="button" class="btn btn-success fw-bold" id="uploadExcelBtn" onclick="uploadExcelQuiz()">🚀 رفع من الإكسيل</button>
-                            </div>
-                            <div id="excelAlert" class="alert d-none mt-3"></div>
                         </div>
 
                     </div>
@@ -1293,7 +1292,7 @@
                                             onclick="toggleQuizVisibility(decodeURIComponent('${encTitle}'), decodeURIComponent('${encCourse}'), this)">
                                         ${visBtnText}
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold me-1"
+                                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold me-1 d-none"
                                             onclick="loadQuizIntoManualForm(decodeURIComponent('${encTitle}'), decodeURIComponent('${encCourse}'))">
                                         ♻️ إعادة تحميل
                                     </button>
@@ -2296,6 +2295,3 @@
     </script>
 </body>
 </html>
-
-Analyzing
-Configuring course visibility controls
