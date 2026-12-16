@@ -383,30 +383,44 @@
             </div>
         </div>
     </div>
-
-    <!-- Modal تعديل بيانات الطالب -->
+<!-- Modal تعديل بيانات الطالب -->
     <div class="modal fade" id="studentProfileModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold">⚙️ تعديل بياناتي</h5>
+                    <h5 class="modal-title fw-bold">⚙️ طلب تعديل بياناتي</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="alert alert-info py-2 small mb-3">💡 أي تعديل هيتبعت للإدارة للمراجعة.</div>
+                    <div class="alert alert-info py-2 small mb-3">
+                        💡 أي تعديل سيتم إرساله للإدارة للمراجعة والموافقة. <strong>(الاسم والرقم القومي ثابتان ولا يمكن تعديلهما)</strong>
+                    </div>
                     <form id="stuProfileForm" onsubmit="saveStudentProfile(event)">
                         <div class="row g-3">
-                            <div class="col-md-12">
-                                <label class="form-label fw-bold">الاسم الرباعي:</label>
-                                <input type="text" id="editStuName" class="form-control" required autocomplete="off" oninput="filterArabicOnlyInput(this)" onpaste="handleArabicPaste(event, this)" onkeypress="return blockNonArabicKey(event)">
+                            <!-- حقول ثابتة -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">الاسم الرباعي (ثابت):</label>
+                                <input type="text" id="editStuName" class="form-control bg-light" disabled>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">الرقم القومي (ثابت):</label>
-                                <input type="text" id="editStuNationalId" class="form-control" disabled>
+                                <input type="text" id="editStuNationalId" class="form-control bg-light" disabled>
+                            </div>
+
+                            <!-- حقول قابلة للتعديل -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">كود الطالب:</label>
+                                <input type="text" id="editStuCode" class="form-control" maxlength="9" inputmode="numeric" placeholder="9 أرقام (اختياري)" autocomplete="off" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 9)">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">المستوى (ثابت):</label>
-                                <input type="text" id="editStuLevel" class="form-control" disabled>
+                                <label class="form-label fw-bold">المستوى:</label>
+                                <select id="editStuLevel" class="form-select" required>
+                                    <option value="">اختر المستوى...</option>
+                                    <option value="المستوى الأول">المستوى الأول</option>
+                                    <option value="المستوى الثاني">المستوى الثاني</option>
+                                    <option value="المستوى الثالث">المستوى الثالث</option>
+                                    <option value="المستوى الرابع">المستوى الرابع</option>
+                                </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">رقم الهاتف:</label>
@@ -420,37 +434,48 @@
                                 <label class="form-label fw-bold">البريد الإلكتروني:</label>
                                 <input type="email" id="editStuEmail" class="form-control" required>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-bold">المحافظة:</label>
                                 <select id="editStuGovernorate" class="form-select" required>
                                     <option value="">اختر...</option>
                                     <option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="القليوبية">القليوبية</option><option value="البحيرة">البحيرة</option><option value="الغربية">الغربية</option><option value="بورسعيد">بورسعيد</option><option value="دمياط">دمياط</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="كفر الشيخ">كفر الشيخ</option><option value="الفيوم">الفيوم</option><option value="بني سويف">بني سويف</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="الوادي الجديد">الوادي الجديد</option><option value="مطروح">مطروح</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold">المركز:</label>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">المركز / القسم:</label>
                                 <input type="text" id="editStuCenter" class="form-control" required>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-bold">القرية / الحي:</label>
                                 <input type="text" id="editStuVillage" class="form-control" required>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-12">
                                 <label class="form-label fw-bold">صورة بطاقة جديدة (اختياري):</label>
                                 <input type="file" id="editStuImage" class="form-control" accept="image/*">
                             </div>
+
+                            <!-- تعديل المقررات المسجلة -->
+                            <div class="col-12 mt-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-bold m-0 text-primary">📚 المقررات المسجلة (بحد أقصى 18 ساعة):</label>
+                                    <span class="badge bg-primary hours-counter-badge" id="profileEditHoursBadge">0 / 18 ساعة</span>
+                                </div>
+                                <div id="profileEditCoursesList" class="p-3 border rounded bg-light">
+                                    <span class="text-muted small">جاري تحميل المقررات...</span>
+                                </div>
+                            </div>
+
                             <div class="col-12"><div id="editStuProfileAlert" class="alert d-none"></div></div>
                         </div>
                         <div class="text-end mt-3">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
-                            <button type="submit" class="btn btn-primary px-4" id="editStuProfileBtn">إرسال طلب التعديل</button>
+                            <button type="submit" class="btn btn-primary px-4 fw-bold" id="editStuProfileBtn">📩 إرسال طلب التعديل</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-
     <!-- Modal: سجل محاولات التدريب -->
     <div class="modal fade" id="trainingHistoryModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -2141,6 +2166,7 @@
         }
 
         // ---------------- البروفايل ----------------
+        // ---------------- البروفايل ----------------
         function extractStudentCodeValue(dataObj) {
             if (!dataObj || typeof dataObj !== 'object') return '—';
             const candidates = [
@@ -2215,58 +2241,244 @@
             }
         }
 
+        function checkProfileHoursLimit(changedCheckbox = null) {
+            const selector = '.profile-stu-course:checked';
+            let total = 0;
+            document.querySelectorAll(selector).forEach(cb => {
+                total += parseInt(cb.getAttribute('data-hours') || 0, 10);
+            });
+            if (total > 18) {
+                alert('عفواً! تجاوزت الحد الأقصى (18 ساعة).');
+                if (changedCheckbox) changedCheckbox.checked = false;
+                total = 0;
+                document.querySelectorAll(selector).forEach(cb => {
+                    total += parseInt(cb.getAttribute('data-hours') || 0, 10);
+                });
+            }
+            const badge = document.getElementById('profileEditHoursBadge');
+            if (badge) {
+                badge.innerText = `${total} / 18 ساعة`;
+                badge.className = total === 18 ? 'badge bg-success hours-counter-badge' : 'badge bg-primary hours-counter-badge';
+            }
+            return total;
+        }
+
+        function renderProfileEditCourses(checkedList) {
+            const container = document.getElementById('profileEditCoursesList');
+            if (!container) return;
+
+            const renderNow = () => {
+                if (!programCourses || programCourses.length === 0) {
+                    container.innerHTML = '<span class="text-muted small">لا توجد مقررات متاحة حالياً.</span>';
+                    checkProfileHoursLimit();
+                    return;
+                }
+                const { groups, sortedLevels } = groupCoursesByLevel(programCourses);
+                let html = '';
+                sortedLevels.forEach(lvl => {
+                    const safeLvlId = lvl.replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, '_');
+                    html += `<div class="level-group-title">📘 ${lvl}</div><div class="row g-2 mb-3">`;
+                    html += groups[lvl].map((c, i) => {
+                        const isChecked = Array.isArray(checkedList) && checkedList.includes(c.name) ? 'checked' : '';
+                        const id = `profCourse_${safeLvlId}_${i}`;
+                        return `
+                            <div class="${getCourseColClass(lvl)}">
+                                <div class="form-check course-checkbox-box">
+                                    <input class="form-check-input profile-stu-course" type="checkbox" data-hours="${c.hours}" value="${c.name}" id="${id}" ${isChecked} onchange="checkProfileHoursLimit(this)">
+                                    <label class="form-check-label fw-bold text-dark d-flex justify-content-between align-items-center" for="${id}" style="cursor:pointer; width:100%;">
+                                        <span>${c.name}</span><span class="badge bg-secondary">${c.hours} س</span>
+                                    </label>
+                                </div>
+                            </div>`;
+                    }).join('');
+                    html += `</div>`;
+                });
+                container.innerHTML = html;
+                checkProfileHoursLimit();
+            };
+
+            if (programCourses.length === 0) {
+                container.innerHTML = '<span class="text-muted small">جاري تحميل المقررات...</span>';
+                apiCall('getProgramCourses').then(res => {
+                    if (res.success) programCourses = res.courses || [];
+                    renderNow();
+                });
+            } else {
+                renderNow();
+            }
+        }
+
         function openStudentProfileModal() {
-            const alertDiv = document.getElementById('editStuProfileAlert'); alertDiv.className = 'd-none';
+            const alertDiv = document.getElementById('editStuProfileAlert');
+            alertDiv.className = 'd-none';
+
             apiCall('getStudentProfile', { nationalId: currentUser.user.nationalId }).then(res => {
                 if (!res.success) { alert(res.message); return; }
-                const p = res.profile;
-                window._studentOriginalData = { fullName: p.fullName || '', phone: p.phone || '', guardianPhone: p.guardianPhone || '', email: p.email || '', governorate: p.governorate || '', center: p.center || '', village: p.village || '' };
-                document.getElementById('editStuName').value = p.fullName || ''; document.getElementById('editStuNationalId').value = p.nationalId || ''; document.getElementById('editStuLevel').value = p.level || '';
-                document.getElementById('editStuPhone').value = p.phone || ''; document.getElementById('editStuGuardianPhone').value = p.guardianPhone || ''; document.getElementById('editStuEmail').value = p.email || '';
-                document.getElementById('editStuGovernorate').value = p.governorate || ''; document.getElementById('editStuCenter').value = p.center || ''; document.getElementById('editStuVillage').value = p.village || ''; document.getElementById('editStuImage').value = '';
+                const p = res.profile || {};
+                const stuCodeVal = extractStudentCodeValue(p);
+                const normalizedCode = stuCodeVal === '—' ? '' : stuCodeVal;
+
+                let currentCourses = [];
+                if (Array.isArray(p.registeredCourses)) {
+                    currentCourses = p.registeredCourses;
+                } else if (typeof p.registeredCourses === 'string') {
+                    try { currentCourses = JSON.parse(p.registeredCourses); } catch (_) { currentCourses = []; }
+                }
+
+                window._studentOriginalData = {
+                    studentCode: normalizedCode,
+                    level: p.level || '',
+                    phone: p.phone || '',
+                    guardianPhone: p.guardianPhone || '',
+                    email: p.email || '',
+                    governorate: p.governorate || '',
+                    center: p.center || '',
+                    village: p.village || '',
+                    registeredCourses: [...currentCourses].sort()
+                };
+
+                document.getElementById('editStuName').value = p.fullName || '';
+                document.getElementById('editStuNationalId').value = p.nationalId || '';
+                document.getElementById('editStuCode').value = normalizedCode;
+                document.getElementById('editStuLevel').value = p.level || '';
+                document.getElementById('editStuPhone').value = p.phone || '';
+                document.getElementById('editStuGuardianPhone').value = p.guardianPhone || '';
+                document.getElementById('editStuEmail').value = p.email || '';
+                document.getElementById('editStuGovernorate').value = p.governorate || '';
+                document.getElementById('editStuCenter').value = p.center || '';
+                document.getElementById('editStuVillage').value = p.village || '';
+                document.getElementById('editStuImage').value = '';
+
+                renderProfileEditCourses(currentCourses);
                 new bootstrap.Modal(document.getElementById('studentProfileModal')).show();
             });
         }
 
         function saveStudentProfile(e) {
             e.preventDefault();
-            const btn = document.getElementById('editStuProfileBtn'); const alertDiv = document.getElementById('editStuProfileAlert');
+            const btn = document.getElementById('editStuProfileBtn');
+            const alertDiv = document.getElementById('editStuProfileAlert');
+            alertDiv.className = 'd-none';
+
+            const newCode = document.getElementById('editStuCode').value.trim();
+            if (newCode !== '' && !/^\d{9}$/.test(newCode)) {
+                alertDiv.className = 'alert alert-danger d-block';
+                alertDiv.innerText = '⚠️ كود الطالب يجب أن يتكون من 9 أرقام (أو اتركه فارغاً).';
+                document.getElementById('editStuCode').focus();
+                return;
+            }
+
             const newPhone = document.getElementById('editStuPhone').value.trim();
-            if (!/^20\d{10}$/.test(newPhone)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ رقم الهاتف يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('editStuPhone').focus(); return; }
+            if (!/^20\d{10}$/.test(newPhone)) {
+                alertDiv.className = 'alert alert-danger d-block';
+                alertDiv.innerText = '⚠️ رقم الهاتف يجب أن يبدأ بـ 20 ويكون 12 رقم.';
+                document.getElementById('editStuPhone').focus();
+                return;
+            }
+
             const newGuardian = document.getElementById('editStuGuardianPhone').value.trim();
-            if (!/^20\d{10}$/.test(newGuardian)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ رقم ولي الأمر يجب أن يبدأ بـ 20 ويكون 12 رقم.'; document.getElementById('editStuGuardianPhone').focus(); return; }
-            const nameVal = document.getElementById('editStuName').value;
-            if (!isArabicFourPartName(nameVal)) { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ الاسم يجب أن يكون بالعربية فقط ومكوّن من 4 أجزاء.'; return; }
+            if (!/^20\d{10}$/.test(newGuardian)) {
+                alertDiv.className = 'alert alert-danger d-block';
+                alertDiv.innerText = '⚠️ رقم ولي الأمر يجب أن يبدأ بـ 20 ويكون 12 رقم.';
+                document.getElementById('editStuGuardianPhone').focus();
+                return;
+            }
 
-            const changes = {}; const old = window._studentOriginalData || {};
-            const newName = nameVal.trim().replace(/\s+/g, ' '); const newEmail = document.getElementById('editStuEmail').value; const newGov = document.getElementById('editStuGovernorate').value; const newCenter = document.getElementById('editStuCenter').value.trim(); const newVillage = document.getElementById('editStuVillage').value.trim();
+            const old = window._studentOriginalData || {};
+            const changes = {};
 
-            if (newName !== old.fullName) changes["الاسم الكامل"] = { old: old.fullName, new: newName };
-            if (newPhone !== old.phone) changes["رقم الهاتف"] = { old: old.phone, new: newPhone };
-            if (newGuardian !== old.guardianPhone) changes["رقم هاتف ولي الأمر"] = { old: old.guardianPhone, new: newGuardian };
-            if (newEmail !== old.email) changes["البريد الإلكتروني"] = { old: old.email, new: newEmail };
-            if (newGov !== old.governorate) changes["المحافظة"] = { old: old.governorate, new: newGov };
-            if (newCenter !== old.center) changes["المركز"] = { old: old.center, new: newCenter };
-            if (newVillage !== old.village) changes["القرية / الحي"] = { old: old.village, new: newVillage };
+            const newLevel = document.getElementById('editStuLevel').value;
+            const newEmail = document.getElementById('editStuEmail').value.trim();
+            const newGov = document.getElementById('editStuGovernorate').value;
+            const newCenter = document.getElementById('editStuCenter').value.trim();
+            const newVillage = document.getElementById('editStuVillage').value.trim();
 
-            const imageInput = document.getElementById('editStuImage'); const hasNewImage = imageInput.files && imageInput.files.length > 0;
-            if (Object.keys(changes).length === 0 && !hasNewImage) { alertDiv.className = 'alert alert-warning d-block'; alertDiv.innerText = '⚠️ مفيش تغييرات جديدة.'; return; }
+            if (newCode !== (old.studentCode || '')) changes["كود الطالب"] = { old: old.studentCode || '', new: newCode };
+            if (newLevel !== (old.level || '')) changes["المستوى"] = { old: old.level || '', new: newLevel };
+            if (newPhone !== (old.phone || '')) changes["رقم الهاتف"] = { old: old.phone || '', new: newPhone };
+            if (newGuardian !== (old.guardianPhone || '')) changes["رقم هاتف ولي الأمر"] = { old: old.guardianPhone || '', new: newGuardian };
+            if (newEmail !== (old.email || '')) changes["البريد الإلكتروني"] = { old: old.email || '', new: newEmail };
+            if (newGov !== (old.governorate || '')) changes["المحافظة"] = { old: old.governorate || '', new: newGov };
+            if (newCenter !== (old.center || '')) changes["المركز"] = { old: old.center || '', new: newCenter };
+            if (newVillage !== (old.village || '')) changes["القرية / الحي"] = { old: old.village || '', new: newVillage };
 
-            btn.disabled = true; btn.innerText = 'جاري الإرسال...';
+            const selectedCourseBoxes = Array.from(document.querySelectorAll('.profile-stu-course:checked'));
+            const newCourses = selectedCourseBoxes.map(cb => cb.value);
+            const newCoursesSorted = [...newCourses].sort();
+            const oldCoursesSorted = Array.isArray(old.registeredCourses) ? old.registeredCourses : [];
+
+            if (JSON.stringify(newCoursesSorted) !== JSON.stringify(oldCoursesSorted)) {
+                const newTotalHours = checkProfileHoursLimit();
+                changes["المقررات المسجلة"] = {
+                    old: JSON.stringify(oldCoursesSorted),
+                    new: JSON.stringify(newCourses)
+                };
+                changes["إجمالي الساعات"] = {
+                    old: String(currentUser?.user?.totalHours ?? 0),
+                    new: String(newTotalHours)
+                };
+            }
+
+            const imageInput = document.getElementById('editStuImage');
+            const hasNewImage = imageInput.files && imageInput.files.length > 0;
+
+            if (Object.keys(changes).length === 0 && !hasNewImage) {
+                alertDiv.className = 'alert alert-warning d-block';
+                alertDiv.innerText = '⚠️ مفيش تغييرات جديدة.';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'جاري الإرسال...';
+
             if (hasNewImage) {
                 const imageFile = imageInput.files[0];
-                apiCall('createStudentImageUploadSession', { fileName: imageFile.name, mimeType: imageFile.type, nationalId: currentUser.user.nationalId }).then(function(sr) {
-                    if (!sr || !sr.success || !sr.uploadUrl) { btn.disabled = false; btn.innerText = 'إرسال طلب التعديل'; alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + (sr ? sr.message : 'خطأ'); return; }
-                    uploadFileToDrive(imageFile, sr.uploadUrl, function(p) { btn.innerText = 'جاري رفع الصورة ' + Math.round(p) + '%...'; }).then(function() { sendStudentRequest(changes, sr.uniqueName, btn, alertDiv); }).catch(function(err) { btn.disabled = false; btn.innerText = 'إرسال طلب التعديل'; alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + err.message; });
+                apiCall('createStudentImageUploadSession', {
+                    fileName: imageFile.name,
+                    mimeType: imageFile.type,
+                    nationalId: currentUser.user.nationalId
+                }).then(function(sr) {
+                    if (!sr || !sr.success || !sr.uploadUrl) {
+                        btn.disabled = false;
+                        btn.innerText = '📩 إرسال طلب التعديل';
+                        alertDiv.className = 'alert alert-danger d-block';
+                        alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + (sr ? sr.message : 'خطأ');
+                        return;
+                    }
+                    uploadFileToDrive(imageFile, sr.uploadUrl, function(p) {
+                        btn.innerText = 'جاري رفع الصورة ' + Math.round(p) + '%...';
+                    }).then(function() {
+                        sendStudentRequest(changes, sr.uniqueName, btn, alertDiv);
+                    }).catch(function(err) {
+                        btn.disabled = false;
+                        btn.innerText = '📩 إرسال طلب التعديل';
+                        alertDiv.className = 'alert alert-danger d-block';
+                        alertDiv.innerText = '⚠️ فشل رفع الصورة: ' + err.message;
+                    });
                 });
-            } else { sendStudentRequest(changes, "", btn, alertDiv); }
+            } else {
+                sendStudentRequest(changes, "", btn, alertDiv);
+            }
         }
 
         function sendStudentRequest(changes, imageFileName, btn, alertDiv) {
-            apiCall('submitEditRequest', { userNationalId: currentUser.user.nationalId, userType: "student", userName: currentUser.user.fullName, changes: changes, imageFileName: imageFileName }).then(res => {
-                btn.disabled = false; btn.innerText = 'إرسال طلب التعديل';
-                if (res.success) { alertDiv.className = 'alert alert-success d-block'; alertDiv.innerText = res.message; setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('studentProfileModal')).hide(); }, 3000); }
-                else { alertDiv.className = 'alert alert-danger d-block'; alertDiv.innerText = res.message; }
+            apiCall('submitEditRequest', {
+                userNationalId: currentUser.user.nationalId,
+                userType: "student",
+                userName: currentUser.user.fullName,
+                changes: changes,
+                imageFileName: imageFileName
+            }).then(res => {
+                btn.disabled = false;
+                btn.innerText = '📩 إرسال طلب التعديل';
+                if (res.success) {
+                    alertDiv.className = 'alert alert-success d-block';
+                    alertDiv.innerText = res.message;
+                    setTimeout(() => { bootstrap.Modal.getInstance(document.getElementById('studentProfileModal')).hide(); }, 3000);
+                } else {
+                    alertDiv.className = 'alert alert-danger d-block';
+                    alertDiv.innerText = res.message;
+                }
             });
         }
 
