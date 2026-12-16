@@ -506,6 +506,14 @@
         let favPracticeQuestions = [];
 
         const STUDENT_SESSION_STORAGE_KEY = 'fnu_student_session_v1';
+        
+        function notifyPortalAuth(isLoggedIn) {
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'STUDENT_AUTH_CHANGED', loggedIn: Boolean(isLoggedIn) }, '*');
+                }
+            } catch (_) {}
+        }
 
         function saveStudentSession(sessionObj) {
             try {
@@ -848,6 +856,7 @@
         }
 
         function setupStudentDashboard(user) {
+            notifyPortalAuth(true);
             showScreen('studentDashboard');
             document.getElementById('stuWelcome').innerText = `أهلاً بك، ${user.fullName}`;
             document.getElementById('stuDetails').innerText = `${user.level} - الكيمياء والميكروبيولوجي`;
@@ -2277,6 +2286,7 @@
         function logout() {
             currentUser = null;
             clearStudentSession();
+            notifyPortalAuth(false);
             document.getElementById('loginNationalId').value = '';
             document.getElementById('preRegNationalId').value = '';
             updateFavoritesBadge();
